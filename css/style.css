@@ -415,6 +415,8 @@ main, .footer { width: 100%; }
   .project__panel { padding: 22px 16px 28px; }
   .project__text { max-width: none; }
   .passion__img { aspect-ratio: 4 / 3; }
+  /* seconda foto più larga: entrano sia il cavallo sia la bici */
+  .passion__img--2 { aspect-ratio: 16 / 9; object-position: 10% 50%; }
   .passion__text, .passion__text--1, .passion__text--2 { max-width: none; padding: 0 16px; margin: 24px 0 56px; }
   .passion { padding-bottom: 56px; }
   .passion__text--2 { margin-bottom: 0; }
@@ -433,7 +435,7 @@ main, .footer { width: 100%; }
   .legal h2 { font-size: 23px; line-height: 28px; }
   .footer__nav { display: none; }   /* su smartphone il menu è già nell'hamburger */
   .footer__nav a { position: static !important; width: auto; }
-  .footer__logo { width: 110px; height: auto; top: auto; bottom: -20px; }
+  .footer__logo { width: 110px; height: auto; top: auto; bottom: 6px; }
 }
 
 /* chi ha attivato "riduci movimento" non vede animazioni */

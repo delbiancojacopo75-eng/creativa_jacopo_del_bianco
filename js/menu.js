@@ -135,7 +135,7 @@ if (form) {
     e.preventDefault();
     let ok = true;
     form.querySelectorAll('[required]').forEach(input => {
-      const bad = !input.value.trim() || (input.type === 'email' && !input.checkValidity());
+      const bad = input.type === 'checkbox' ? !input.checked : (!input.value.trim() || (input.type === 'email' && !input.checkValidity()));
       input.closest('.field').classList.toggle('is-error', bad);
       if (bad) ok = false;
     });

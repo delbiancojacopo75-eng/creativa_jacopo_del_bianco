@@ -100,7 +100,7 @@ main, .footer { width: 100%; }
 .header.is-open .header__burger span:nth-child(3) { top: 20px; transform: rotate(-45deg); }
 
 /* ============ INTRO ============ */
-.intro { position: relative; height: 792px; overflow: hidden; border: 1px solid #333; }
+.intro { position: relative; height: 792px; overflow: hidden; }
 .intro__bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .intro__line { display: block; }
 /* intro: le righe entrano una dopo l'altra, tutte da sinistra */
@@ -309,12 +309,32 @@ main, .footer { width: 100%; }
 .field.is-error input, .field.is-error textarea { border-bottom-color: var(--orange); box-shadow: 0 1px 0 0 var(--orange); }
 .field.is-error .field__label::after { content: " — campo obbligatorio"; font-size: 14px; line-height: 18px; }
 .contact__send {
-  align-self: flex-start; margin-top: -13px;
+  align-self: flex-start; margin-top: -55px;
   font: inherit; font-weight: 700; font-size: 18px; line-height: 24px; letter-spacing: .04em; color: var(--white);
   background: var(--orange); border: 1px solid var(--orange); border-radius: 40px;
   padding: 12px 34px; cursor: pointer;
   transition: background .3s, color .3s;
 }
+/* consenso privacy: piccolo e discreto */
+.field--consent {
+  flex-direction: row; align-items: center; gap: 10px; margin-top: -73px;
+  font-size: 14px; line-height: 18px; color: var(--white); cursor: pointer;
+}
+.field--consent input {
+  -webkit-appearance: none; appearance: none; flex: none;
+  width: 14px; height: 14px; padding: 0; margin: 0;
+  border: 1px solid var(--white); border-radius: 0; background: transparent;
+  display: grid; place-content: center; cursor: pointer;
+}
+.field--consent input:checked { background: var(--orange); border-color: var(--orange); }
+.field--consent input:checked::after {
+  content: ""; width: 7px; height: 4px; margin-top: -2px;
+  border-left: 1.5px solid var(--white); border-bottom: 1.5px solid var(--white); transform: rotate(-45deg);
+}
+.field--consent input:focus-visible { outline: 1px solid var(--white); outline-offset: 3px; box-shadow: none; }
+.field--consent a { text-decoration: underline; text-underline-offset: 2px; }
+.field--consent.is-error input { border-color: var(--orange); box-shadow: none; }
+.field--consent.is-error .consent__text::after { content: " — obbligatorio"; color: var(--orange); }
 .contact__send:hover, .contact__send:focus-visible { background: transparent; color: var(--orange); outline: none; }
 
 /* ============ FOOTER ============ */
@@ -381,7 +401,7 @@ main, .footer { width: 100%; }
   /* su smartphone gli a-capo forzati del desktop creano righe troppo corte: il testo va a bandiera libera */
   .about__text br, .project__text br, .passion__text br, .contact__intro br { display: none; }
   .work { height: auto; padding: 40px 16px 70px; }
-  .work__list { margin: 20px 0 0; }
+  .work__list { margin: 56px 0 0; }   /* più aria tra "My work" e i progetti */
   .work__list li { white-space: normal; line-height: var(--lh-sub); margin-bottom: 24px; }
   .work__name { font-size: 36px; line-height: 42px; display: block; }
   .work__meta { display: block; margin: 4px 0 0; }
@@ -405,12 +425,13 @@ main, .footer { width: 100%; }
   .contact__form { position: relative; top: auto; left: auto; right: auto; margin: 60px 16px 0; gap: 36px; }
   .field-row { grid-template-columns: 1fr; gap: 36px; }
   .contact__send { margin-top: 0; }
+  .field--consent { margin-top: -12px; }
   .work__list a:hover, .work__list a:focus-visible { transform: translateX(12px); }
   .footer { height: auto; padding: 30px 16px 40px; }
   .legal { padding: 48px 16px 80px; }
   .legal h1 { font-size: 36px; line-height: 42px; }
   .legal h2 { font-size: 23px; line-height: 28px; }
-  .footer__nav { position: static; margin-top: 30px; gap: 16px; }
+  .footer__nav { display: none; }   /* su smartphone il menu è già nell'hamburger */
   .footer__nav a { position: static !important; width: auto; }
   .footer__logo { width: 110px; height: auto; top: auto; bottom: -20px; }
 }

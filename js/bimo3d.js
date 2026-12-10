@@ -131,7 +131,10 @@ async function init() {
   holder.add(model);
   const HEIGHT = 2.3;   // il pezzo, alto e stretto, riempie il visore
   holder.scale.setScalar(HEIGHT / Math.max(size.x, size.y, size.z));
-  floater.add(holder);
+  // "actor" porta le animazioni al tocco (scossa, salto, piroetta), sopra al fluttuare
+  const actor = new THREE.Group();
+  floater.add(actor);
+  actor.add(holder);
 
   // ombra morbida sotto il pezzo (si allarga e schiarisce quando sale)
   const shadowTex = (() => {
@@ -153,14 +156,7 @@ async function init() {
   shadow.position.y = -HEIGHT / 2 - 0.22;
   scene.add(shadow);
 
-  // 4. "Linee": contorni del modello al posto delle superfici
-  // la mesh resta, cambia solo il materiale: una rete arancione che mostra la costruzione del pezzo
-  const lineMat = new THREE.MeshBasicMaterial({ color: 0xff5100, wireframe: true, transparent: true, opacity: 0.55 });
-  const meshes = [];
-  holder.traverse(o => { if (o.isMesh) meshes.push(o); });
-  const originals = new Map(meshes.map(o => [o, o.material]));
-
-  // 5. controlli: trascina per girare, rotella / due dita per avvicinarti
+  // 5. controlli: si può solo girare attorno a BIMO (niente zoom, la rotella fa scorrere la pagina)
   const START = new THREE.Vector3(2.4, 0.7, 4.0);
   camera.position.copy(START);
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -172,8 +168,9 @@ async function init() {
   // su telefono lo scorrimento verticale resta alla pagina, il trascinamento orizzontale gira BIMO
   renderer.domElement.style.touchAction = 'pan-y';
 
-  // ZOOM MASSIMO: la distanza minima è quella a cui BIMO (con l'ombra e il suo fluttuare)
-  // sta tutto dentro il riquadro, da qualunque lato lo giri. Più vicino non si va.
+  // INQUADRATURA FISSA: la camera sta alla distanza a cui BIMO (con ombra, fluttuare e salti)
+  // riempie il riquadro restando intero, da qualunque lato lo giri.
+  const JUMP = 0.32;   // altezza del salto
   function frameFor(exploded) {
     const now = parts.map(p => p.obj.position.clone());
     parts.forEach(p => p.obj.position.copy(exploded ? p.to : p.from));
@@ -186,9 +183,10 @@ async function init() {
     floater.position.copy(keepPos);
     floater.rotation.copy(keepRot);
     box.expandByPoint(new THREE.Vector3(0, shadow.position.y - 0.05, 0));   // l'ombra sotto
+    box.max.y += JUMP + 0.05;                                             // spazio sopra per il salto
     const size = box.getSize(new THREE.Vector3());
     const target = box.getCenter(new THREE.Vector3());
-    const h = size.y / 2 + 0.15;                                    // + il fluttuare e il saltello
+    const h = (size.y / 2 + 0.1) * 1.06;                            // + il fluttuare e lo schiacciarsi
     const r = Math.max(Math.hypot(size.x / 2, size.z / 2), 0.55);   // ingombro mentre gira (ombra compresa)
     const vHalf = THREE.MathUtils.degToRad(camera.fov) / 2;
     const hHalf = Math.atan(Math.tan(vHalf) * camera.aspect);
@@ -198,26 +196,72 @@ async function init() {
 
   const first = frameFor(false);
   controls.target.copy(first.target);
-  controls.minDistance = first.minD;
-  controls.maxDistance = first.minD * 2.2;
-  // si parte un po' più lontano: da qui ci sono ancora alcune zoomate prima del massimo
-  const ZOOM_ROOM = 1.3;
-  camera.position.copy(START).normalize().multiplyScalar(first.minD * ZOOM_ROOM).add(first.target);
+  controls.enableZoom = false;
+  camera.position.copy(START).normalize().multiplyScalar(first.minD).add(first.target);
 
-  // al massimo dello zoom, se continui a zoomare BIMO fa un saltello allegro invece di avvicinarsi
-  let shake = 0;
-  const SHAKE_TIME = 0.9;
-  const atMax = () => camera.position.distanceTo(controls.target) <= controls.minDistance * 1.015;
-  const tryShake = () => { if (!reduceMotion && atMax() && shake < SHAKE_TIME * 0.4) shake = SHAKE_TIME; };
-  renderer.domElement.addEventListener('wheel', e => { if (e.deltaY < 0) tryShake(); }, { passive: true });
-  let pinch = 0;
-  renderer.domElement.addEventListener('touchmove', e => {
-    if (e.touches.length !== 2) { pinch = 0; return; }
-    const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-    if (pinch && d > pinch + 4) tryShake();   // le dita si allargano = vuoi avvicinarti
-    pinch = d;
-  }, { passive: true });
-  renderer.domElement.addEventListener('touchend', () => { pinch = 0; });
+  // TOCCO: ogni tocco su BIMO fa partire un'animazione diversa (a turno), lunga 3 secondi.
+  // Mentre un'animazione è in corso gli altri tocchi non contano.
+  const ANIM_TIME = 3;
+  const ANIMS = ['scossa', 'salto', 'piroetta'];
+  let animIndex = 0, anim = null;   // anim = { name, t }
+  const raycaster = new THREE.Raycaster();
+  let down = null;
+  renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, time: performance.now() }; });
+  renderer.domElement.addEventListener('pointerup', e => {
+    if (!down) return;
+    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+    const quick = performance.now() - down.time < 450;
+    down = null;
+    if (moved > 6 || !quick || anim || reduceMotion) return;   // era un trascinamento, o sta già ballando
+    const r = renderer.domElement.getBoundingClientRect();
+    const pointer = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    raycaster.setFromCamera(pointer, camera);
+    if (!raycaster.intersectObject(holder, true).length) return;   // tocco a vuoto
+    anim = { name: ANIMS[animIndex], t: 0 };
+    animIndex = (animIndex + 1) % ANIMS.length;
+  });
+  // il puntatore diventa una manina sopra BIMO
+  renderer.domElement.addEventListener('pointermove', e => {
+    if (down) return;
+    const r = renderer.domElement.getBoundingClientRect();
+    const pointer = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    raycaster.setFromCamera(pointer, camera);
+    renderer.domElement.style.cursor = raycaster.intersectObject(holder, true).length ? 'pointer' : '';
+  });
+
+  // le tre animazioni: p va da 0 a 1 in 3 secondi; tutte partono e finiscono da ferme
+  function playAnim(name, p) {
+    const fade = Math.sin(Math.PI * Math.min(1, p * 1.15));        // entra e si spegne morbida
+    actor.position.set(0, 0, 0);
+    actor.rotation.set(0, 0, 0);
+    actor.scale.set(1, 1, 1);
+    if (name === 'scossa') {
+      // si agita a destra e sinistra, allegro, sempre più piano
+      const k = Math.pow(1 - p, 1.4);
+      actor.rotation.z = Math.sin(p * Math.PI * 2 * 7) * 0.16 * k;
+      actor.position.x = Math.sin(p * Math.PI * 2 * 7 + 0.6) * 0.05 * k;
+      actor.position.y = Math.abs(Math.sin(p * Math.PI * 2 * 3.5)) * 0.06 * k;
+    } else if (name === 'salto') {
+      // si schiaccia, salta, atterra schiacciandosi, rimbalza piano
+      const hops = [[0.08, 0.42, 1], [0.5, 0.75, 0.45]];             // inizio, fine, altezza
+      let y = 0, sq = 0;
+      if (p < 0.08) sq = -Math.sin(p / 0.08 * Math.PI) * 0.12;        // carica
+      hops.forEach(([s, e2, hgt]) => {
+        if (p >= s && p <= e2) { const q = (p - s) / (e2 - s); y = Math.sin(q * Math.PI) * JUMP * hgt; sq = Math.sin(q * Math.PI) * 0.06 * hgt; }
+        if (p > e2 && p < e2 + 0.06) sq = -Math.sin((p - e2) / 0.06 * Math.PI) * 0.1 * hgt;   // atterraggio
+      });
+      actor.position.y = y;
+      actor.scale.set(1 - sq * 0.5, 1 + sq, 1 - sq * 0.5);
+      actor.rotation.z = Math.sin(p * Math.PI * 2) * 0.05 * (1 - p);
+    } else if (name === 'piroetta') {
+      // sale un poco, fa un giro su se stesso e un inchino, poi torna giù
+      const e = p < 0.6 ? 0.5 - Math.cos((p / 0.6) * Math.PI) / 2 : 1;
+      actor.rotation.y = e * Math.PI * 2;
+      actor.position.y = Math.sin(Math.min(1, p / 0.6) * Math.PI) * JUMP * 0.5;
+      if (p > 0.6) actor.rotation.x = Math.sin((p - 0.6) / 0.4 * Math.PI) * 0.18;   // inchino
+    }
+    return fade;
+  }
 
   // 6. scelte del pannello
   let view = 'libera';
@@ -251,13 +295,6 @@ async function init() {
     setColor(mats, btn.dataset.color);
     paint(mats, btn.dataset.metal === '1');
   }));
-  panel.querySelectorAll('[data-mode]').forEach(btn => btn.addEventListener('click', () => {
-    select(btn);
-    const solid = btn.dataset.mode === 'solido';
-    meshes.forEach(o => { o.material = solid ? originals.get(o) : lineMat; });
-    shadow.visible = solid;
-  }));
-
   // esploso: le parti scivolano lungo i loro assi; la camera si allontana un po' per farle stare
   let explode = 0, explodeTarget = 0;
   panel.querySelectorAll('[data-explode]').forEach(btn => btn.addEventListener('click', () => {
@@ -265,10 +302,8 @@ async function init() {
     explodeTarget = btn.dataset.explode === '1' ? 1 : 0;
     // inquadro tutto il pezzo nella posizione finale e aggiorno lo zoom massimo
     const f = frameFor(explodeTarget);
-    controls.minDistance = f.minD;
-    controls.maxDistance = f.minD * 2.2;
     const newTarget = f.target;
-    const d = f.minD * ZOOM_ROOM;
+    const d = f.minD;
     const dir = camera.position.clone().sub(controls.target).normalize();
     fly = { from: camera.position.clone(), to: dir.multiplyScalar(d).add(newTarget),
             fromTarget: controls.target.clone(), toTarget: newTarget, fromRot: floater.rotation.y, toRot: floater.rotation.y, t: 0 };
@@ -286,7 +321,7 @@ async function init() {
   panel.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => {
     select(btn);
     view = btn.dataset.view;
-    const to = VIEWS[view](Math.max(dist(), controls.minDistance)).add(controls.target);
+    const to = VIEWS[view](dist()).add(controls.target);
     // nelle viste fisse il pezzo torna dritto, così fronte è davvero il fronte
     fly = { from: camera.position.clone(), to, fromRot: floater.rotation.y,
             toRot: view === 'libera' ? floater.rotation.y : Math.round(floater.rotation.y / (Math.PI * 2)) * Math.PI * 2,
@@ -322,16 +357,14 @@ async function init() {
       shadow.scale.setScalar(0.9 + (1 - k) * 0.25);
       shadow.material.opacity = 0.7 + k * 0.3;
     }
-    if (shake > 0) {
-      // saltello morbido: dondola, salta due volte e si schiaccia un filo, poi si calma
-      shake = Math.max(0, shake - dt);
-      const p = 1 - shake / SHAKE_TIME;            // 0 → 1
-      const k = (1 - p) * (1 - p);                 // si spegne piano
-      const wiggle = Math.sin(p * Math.PI * 2 * 3);
-      floater.rotation.z += wiggle * 0.14 * k;
-      floater.position.y += Math.abs(Math.sin(p * Math.PI * 2)) * 0.12 * k;
-      const squash = 1 + Math.sin(p * Math.PI * 4) * 0.035 * k;
-      floater.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash));
+    if (anim) {
+      anim.t += dt;
+      playAnim(anim.name, Math.min(1, anim.t / ANIM_TIME));
+      if (anim.t >= ANIM_TIME) { anim = null; actor.position.set(0, 0, 0); actor.rotation.set(0, 0, 0); actor.scale.set(1, 1, 1); }
+      // l'ombra segue il salto
+      const lift = actor.position.y;
+      shadow.scale.multiplyScalar(1 - lift * 0.5);
+      shadow.material.opacity *= 1 - lift * 0.9;
     }
     if (explode !== explodeTarget) {
       explode += (explodeTarget - explode) * Math.min(1, dt * 5);
@@ -362,9 +395,13 @@ async function init() {
     camera.aspect = viewer.clientWidth / viewer.clientHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(viewer.clientWidth, viewer.clientHeight);
-    const f = frameFor(explodeTarget === 1);
-    controls.minDistance = f.minD;
-    controls.maxDistance = f.minD * 2.2;
+    // la distanza si adatta al nuovo riquadro, così BIMO resta grande e intero
+    if (!fly) {
+      const f = frameFor(explodeTarget === 1);
+      const dir = camera.position.clone().sub(controls.target).normalize();
+      controls.target.copy(f.target);
+      camera.position.copy(dir.multiplyScalar(f.minD).add(f.target));
+    }
   };
   // il visore cambia misura con la finestra e quando l'header entra o esce
   new ResizeObserver(resize).observe(viewer);

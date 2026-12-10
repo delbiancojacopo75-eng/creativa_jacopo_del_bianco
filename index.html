@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Jacopo Del Bianco — Portfolio</title>
-  <link rel="stylesheet" href="css/style.css?v=21">
+  <link rel="stylesheet" href="css/style.css?v=23">
 </head>
 <body>
 
@@ -220,27 +220,26 @@
           <p class="bimo3d__loading">Caricamento del modello 3D…</p>
         </div>
         <aside class="bimo3d__panel">
-          <p class="bimo3d__over">Product - 2026</p>
-          <h3 class="bimo3d__name">BIMO</h3>
-          <p class="bimo3d__desc">Il guscio che fa dell’Apple Watch un walkie-talkie. Giralo, cambia i materiali del guscio e dei dettagli e guardalo da più lati.</p>
+          <h3 class="bimo3d__title">Configura il tuo BIMO</h3>
 
-          <div class="bimo3d__group" data-group="colore">
-            <p class="bimo3d__label">Guscio <span class="bimo3d__value">Bianco</span></p>
+          <div class="bimo3d__group" data-group="corpo">
+            <p class="bimo3d__label">Corpo <span class="bimo3d__value">Bianco</span></p>
             <div class="bimo3d__swatches">
-              <button class="bimo3d__swatch is-selected" type="button" data-color="#f2f2ef" data-name="Bianco" aria-label="Guscio bianco" style="--c:#f2f2ef"></button>
-              <button class="bimo3d__swatch" type="button" data-color="#ff5100" data-name="Arancione" aria-label="Guscio arancione" style="--c:#ff5100"></button>
-              <button class="bimo3d__swatch" type="button" data-color="#1c1c1c" data-name="Nero" aria-label="Guscio nero" style="--c:#1c1c1c"></button>
-              <button class="bimo3d__swatch" type="button" data-color="#b9bcc0" data-name="Alluminio" data-metal="1" aria-label="Guscio alluminio" style="--c:linear-gradient(135deg,#dfe1e3,#a3a6aa 45%,#c9cbcd 60%,#8c8f93)"></button>
+              <button class="bimo3d__swatch is-selected" type="button" data-color="#f2f1ec" data-name="Bianco" aria-label="Corpo bianco" style="--c:#f2f1ec"></button>
+              <button class="bimo3d__swatch" type="button" data-color="#e1e2de" data-name="Ghiaccio" aria-label="Corpo ghiaccio" style="--c:#e1e2de"></button>
+              <button class="bimo3d__swatch" type="button" data-color="#2b2d33" data-name="Antracite" aria-label="Corpo antracite" style="--c:#2b2d33"></button>
+              <button class="bimo3d__swatch" type="button" data-color="#a3b39c" data-name="Salvia" aria-label="Corpo salvia" style="--c:#a3b39c"></button>
+              <button class="bimo3d__swatch" type="button" data-color="#ff5100" data-name="Arancione" aria-label="Corpo arancione" style="--c:#ff5100"></button>
             </div>
           </div>
 
-          <div class="bimo3d__group" data-group="dettagli">
-            <p class="bimo3d__label">Dettagli <span class="bimo3d__value">Arancione</span></p>
+          <div class="bimo3d__group" data-group="cover">
+            <p class="bimo3d__label">Cover <span class="bimo3d__value">Grigio</span></p>
             <div class="bimo3d__swatches">
-              <button class="bimo3d__swatch is-selected" type="button" data-color="#ff5100" data-name="Arancione" aria-label="Dettagli arancioni" style="--c:#ff5100"></button>
-              <button class="bimo3d__swatch" type="button" data-color="#f2f2ef" data-name="Bianco" aria-label="Dettagli bianchi" style="--c:#f2f2ef"></button>
-              <button class="bimo3d__swatch" type="button" data-color="#1c1c1c" data-name="Nero" aria-label="Dettagli neri" style="--c:#1c1c1c"></button>
-              <button class="bimo3d__swatch" type="button" data-color="#b9bcc0" data-name="Alluminio" data-metal="1" aria-label="Dettagli in alluminio" style="--c:linear-gradient(135deg,#dfe1e3,#a3a6aa 45%,#c9cbcd 60%,#8c8f93)"></button>
+              <button class="bimo3d__swatch is-selected" type="button" data-color="#d0d1cd" data-name="Grigio" aria-label="Cover grigio" style="--c:#d0d1cd"></button>
+              <button class="bimo3d__swatch" type="button" data-color="#f2f1ec" data-name="Bianco" aria-label="Cover bianco" style="--c:#f2f1ec"></button>
+              <button class="bimo3d__swatch" type="button" data-color="#2b2d33" data-name="Antracite" aria-label="Cover antracite" style="--c:#2b2d33"></button>
+              <button class="bimo3d__swatch" type="button" data-color="#a3b39c" data-name="Salvia" aria-label="Cover salvia" style="--c:#a3b39c"></button>
             </div>
           </div>
 
@@ -259,6 +258,14 @@
               <button class="bimo3d__btn" type="button" data-view="fronte" data-name="Fronte">Fronte</button>
               <button class="bimo3d__btn" type="button" data-view="lato" data-name="Lato">Lato</button>
               <button class="bimo3d__btn" type="button" data-view="retro" data-name="Retro">Retro</button>
+            </div>
+          </div>
+
+          <div class="bimo3d__group" data-group="montaggio">
+            <p class="bimo3d__label">Montaggio <span class="bimo3d__value">Chiuso</span></p>
+            <div class="bimo3d__buttons">
+              <button class="bimo3d__btn is-selected" type="button" data-explode="0" data-name="Chiuso">Chiuso</button>
+              <button class="bimo3d__btn" type="button" data-explode="1" data-name="Esploso">Esploso</button>
             </div>
           </div>
 
@@ -386,7 +393,7 @@
         "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
     } }
   </script>
-  <script src="js/bimo3d.js?v=21" defer></script>
-  <script src="js/menu.js?v=21"></script>
+  <script src="js/bimo3d.js?v=23" defer></script>
+  <script src="js/menu.js?v=23"></script>
 </body>
 </html>

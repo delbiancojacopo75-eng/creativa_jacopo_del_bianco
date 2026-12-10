@@ -206,10 +206,14 @@ main, .footer { width: 100%; }
   padding: 100px var(--side) 120px;
 }
 .bimo3d__viewer {
-  position: relative; aspect-ratio: 4 / 3; background: #f2f1ee; overflow: hidden;
+  position: relative; aspect-ratio: 5 / 4; background: var(--white); overflow: hidden;
   cursor: grab; touch-action: pan-y;
+  position: sticky; top: 24px; align-self: start;   /* resta a schermo mentre usi il pannello */
+  transition: top .4s cubic-bezier(.2,.7,.2,1);
 }
 .bimo3d__viewer:active { cursor: grabbing; }
+/* quando l'header rientra, il visore scende sotto di lui */
+body:has(.header:not(.is-hidden)) .bimo3d__viewer { top: calc(113px + 24px); }
 .bimo3d__viewer canvas { display: block; width: 100%; height: 100%; }
 .bimo3d__loading {
   position: absolute; inset: 0; display: grid; place-items: center;
@@ -217,6 +221,7 @@ main, .footer { width: 100%; }
 }
 .bimo3d__viewer.is-ready .bimo3d__loading { opacity: 0; pointer-events: none; }
 .bimo3d__panel { color: var(--orange); align-self: start; }
+.bimo3d__title { font-weight: 800; font-size: 32px; line-height: 36px; padding-bottom: 24px; border-bottom: 1px solid currentColor; }
 .bimo3d__over { font-size: var(--fs-small); line-height: var(--lh-small); letter-spacing: .04em; text-transform: uppercase; }
 .bimo3d__name { font-weight: 800; font-size: 56px; line-height: 64px; margin: 8px 0 16px; }
 .bimo3d__desc { font-size: var(--fs-body); line-height: var(--lh-body); padding-bottom: 28px; border-bottom: 1px solid currentColor; }
@@ -462,9 +467,9 @@ body.has-lightbox { overflow: hidden; }
 @media (max-width: 900px) {
   /* scala smartphone (breakpoint XS): body 18/26, sottotitoli 16/22, small 14/18, H2 26/30 */
   .bimo3d { grid-template-columns: 1fr; gap: 32px; padding: 56px 0 72px; }
-  .bimo3d__viewer { aspect-ratio: 1 / 1; }
+  .bimo3d__viewer, body:has(.header:not(.is-hidden)) .bimo3d__viewer { aspect-ratio: 1 / 1; position: relative; top: auto; }
   .bimo3d__panel { padding: 0 var(--side); }
-  .bimo3d__name { font-size: 36px; line-height: 42px; }
+  .bimo3d__title { font-size: 26px; line-height: 30px; }
   .lightbox__box { padding: 48px 20px 32px; }
   .lightbox h2.lightbox__title { font-size: 28px; line-height: 34px; }
   .lightbox__close { margin: -36px -8px 0 0; }

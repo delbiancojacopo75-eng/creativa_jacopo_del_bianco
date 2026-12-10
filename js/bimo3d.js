@@ -7,9 +7,10 @@
 //
 // MODELLO: models/bimo.glb (compresso con meshopt, da 11,7 MB a circa 0,6 MB).
 // Le parti si riconoscono dal nome dell'oggetto in Blender:
-//  - guscio  = "Corpo" e "Cover retro"        → gruppo Colore
-//  - dettagli = "Ghiera", "Rotella", "Puntale" → gruppo Dettagli
-// L'Apple Watch e la vite restano sempre uguali.
+//  - "Corpo"       (davanti) → gruppo Corpo
+//  - "Cover retro" (dietro)  → gruppo Cover
+// Tutto il resto (orologio, antenna, rotella, ghiera, vite) tiene i suoi colori.
+// "Esploso" allontana le parti lungo i loro assi di montaggio.
 // Se il file manca, il visore mostra un segnaposto semplice costruito qui sotto.
 
 const MODEL_URL = 'models/bimo.glb';
@@ -26,8 +27,16 @@ function localModel() {
     document.head.appendChild(s);
   });
 }
-const SHELL_PARTS = ['Corpo', 'Cover retro'];
-const DETAIL_PARTS = ['Ghiera', 'Rotella', 'Puntale'];
+// spostamento di ogni parte nell'esploso, in metri (il pezzo è alto 16 cm)
+const EXPLODE = {
+  'Cover retro': [0, 0, -0.035],
+  'Orologio':    [0, 0, 0.04],
+  'Antenna':     [0, 0.022, 0],
+  'Puntale':     [0, 0.036, 0],
+  'Rotella':     [0.03, 0, 0],
+  'Ghiera':      [0, -0.012, -0.045],
+  'Vite M3x12':  [0, -0.012, -0.07]
+};
 
 const viewer = document.getElementById('bimo-viewer');
 
@@ -77,14 +86,14 @@ async function init() {
   const floater = new THREE.Group();
   scene.add(floater);
 
-  // ogni parte che cambia colore prende un materiale suo (fisico, per la finitura lucida)
-  const shellMats = [];    // guscio: il primo è il Corpo, il secondo la Cover retro (un filo più scura)
-  const detailMats = [];
+  // corpo e cover prendono un materiale loro (fisico, per la finitura lucida)
+  const bodyMats = [];
+  const coverMats = [];
+  const parts = [];        // per l'esploso: { obj, from, to }
   let model;
   const own = (mesh, list) => {
     const old = mesh.material;
     const m = new THREE.MeshPhysicalMaterial({ color: old.color ? old.color.clone() : 0xffffff });
-    m.userData.shade = /cover/i.test(mesh.name) ? 0.9 : 1;
     mesh.material = m;
     list.push(m);
   };
@@ -94,15 +103,23 @@ async function init() {
     const url = location.protocol === 'file:' ? await localModel() : MODEL_URL;
     const gltf = await loader.loadAsync(url);
     model = gltf.scene;
-    model.traverse(o => {
-      if (!o.isMesh) return;
+    model.updateMatrixWorld(true);
+    const found = [];
+    model.traverse(o => found.push(o));
+    found.forEach(o => {
       // Three.js trasforma gli spazi dei nomi in "_" ("Cover retro" → "Cover_retro")
       const name = o.name.replace(/_/g, ' ');
-      if (SHELL_PARTS.includes(name)) own(o, shellMats);
-      else if (DETAIL_PARTS.includes(name)) own(o, detailMats);
+      if (o.isMesh && name === 'Corpo') own(o, bodyMats);
+      if (o.isMesh && name === 'Cover retro') own(o, coverMats);
+      if (EXPLODE[name]) {
+        // calcolo dove deve arrivare la parte, nelle coordinate del suo genitore
+        const start = o.getWorldPosition(new THREE.Vector3());
+        const end = start.clone().add(new THREE.Vector3(...EXPLODE[name]));
+        parts.push({ obj: o, from: o.position.clone(), to: o.parent.worldToLocal(end) });
+      }
     });
   } catch (e) {
-    model = buildPlaceholder(THREE, RoundedBoxGeometry, shellMats);
+    model = buildPlaceholder(THREE, RoundedBoxGeometry, bodyMats);
   }
 
   // porto il modello al centro e a una grandezza standard (alto circa 2)
@@ -112,7 +129,7 @@ async function init() {
   model.position.sub(center);
   const holder = new THREE.Group();
   holder.add(model);
-  const HEIGHT = 2.5;   // il pezzo, alto e stretto, occupa bene il visore
+  const HEIGHT = 2.3;   // il pezzo, alto e stretto, riempie il visore
   holder.scale.setScalar(HEIGHT / Math.max(size.x, size.y, size.z));
   floater.add(holder);
 
@@ -129,7 +146,7 @@ async function init() {
     return new THREE.CanvasTexture(c);
   })();
   const shadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.8, 1.1),
+    new THREE.PlaneGeometry(1.4, 0.8),
     new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })
   );
   shadow.rotation.x = -Math.PI / 2;
@@ -144,19 +161,18 @@ async function init() {
   const originals = new Map(meshes.map(o => [o, o.material]));
 
   // 5. controlli: trascina per girare, rotella / due dita per avvicinarti
-  const START = new THREE.Vector3(3.2, 1.4, 5.2);
+  const START = new THREE.Vector3(2.4, 0.7, 4.0);
   camera.position.copy(START);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.enablePan = false;
-  controls.minDistance = 3.2;
+  controls.minDistance = 2.4;
   controls.maxDistance = 9;
-  controls.target.set(0, 0, 0);
+  controls.target.set(0, -0.12, 0);   // un filo sotto il centro: lascia spazio all'ombra
   // su telefono lo scorrimento verticale resta alla pagina, il trascinamento orizzontale gira BIMO
   renderer.domElement.style.touchAction = 'pan-y';
 
   // 6. scelte del pannello
-  let shellMetal = false, detailMetal = false;
   let finish = 'opaca';
   let view = 'libera';
 
@@ -175,10 +191,10 @@ async function init() {
       m.needsUpdate = true;
     });
   }
-  const setColor = (mats, hex) => mats.forEach(m => m.color.set(hex).multiplyScalar(m.userData.shade || 1));
-  function updateMaterial() { paint(shellMats, shellMetal); paint(detailMats, detailMetal); }
-  setColor(shellMats, '#f2f2ef');
-  setColor(detailMats, '#ff5100');
+  const setColor = (mats, hex) => mats.forEach(m => m.color.set(hex));
+  function updateMaterial() { paint(bodyMats, false); paint(coverMats, false); }
+  setColor(bodyMats, '#f2f1ec');
+  setColor(coverMats, '#d0d1cd');
   updateMaterial();
 
   const panel = document.querySelector('.bimo3d__panel');
@@ -190,11 +206,8 @@ async function init() {
 
   panel.querySelectorAll('[data-color]').forEach(btn => btn.addEventListener('click', () => {
     select(btn);
-    const isDetail = btn.closest('.bimo3d__group').dataset.group === 'dettagli';
-    const isMetal = btn.dataset.metal === '1';
-    setColor(isDetail ? detailMats : shellMats, btn.dataset.color);
-    if (isDetail) detailMetal = isMetal; else shellMetal = isMetal;
-    updateMaterial();
+    const isCover = btn.closest('.bimo3d__group').dataset.group === 'cover';
+    setColor(isCover ? coverMats : bodyMats, btn.dataset.color);
   }));
   panel.querySelectorAll('[data-finish]').forEach(btn => btn.addEventListener('click', () => {
     select(btn);
@@ -208,19 +221,42 @@ async function init() {
     shadow.visible = solid;
   }));
 
+  // esploso: le parti scivolano lungo i loro assi; la camera si allontana un po' per farle stare
+  let explode = 0, explodeTarget = 0;
+  panel.querySelectorAll('[data-explode]').forEach(btn => btn.addEventListener('click', () => {
+    select(btn);
+    explodeTarget = btn.dataset.explode === '1' ? 1 : 0;
+    // inquadro tutto il pezzo nella posizione finale (chiuso o esploso):
+    // misuro l'ingombro con le parti già spostate, poi le rimetto dove sono
+    const now = parts.map(p => p.obj.position.clone());
+    parts.forEach(p => p.obj.position.copy(explodeTarget ? p.to : p.from));
+    floater.updateMatrixWorld(true);
+    const fit = new THREE.Box3().setFromObject(holder);
+    parts.forEach((p, i) => p.obj.position.copy(now[i]));
+    const fitSize = fit.getSize(new THREE.Vector3());
+    const newTarget = fit.getCenter(new THREE.Vector3()).setY(fit.getCenter(new THREE.Vector3()).y - 0.12);
+    const vFov = THREE.MathUtils.degToRad(camera.fov) / 2;
+    const needH = (fitSize.y / 2 + 0.35) / Math.tan(vFov);
+    const needW = (Math.max(fitSize.x, fitSize.z) / 2 + 0.3) / (Math.tan(vFov) * camera.aspect);
+    const d = Math.max(needH, needW, 4.2);
+    const dir = camera.position.clone().sub(controls.target).normalize();
+    fly = { from: camera.position.clone(), to: dir.multiplyScalar(d).add(newTarget),
+            fromTarget: controls.target.clone(), toTarget: newTarget, fromRot: floater.rotation.y, toRot: floater.rotation.y, t: 0 };
+  }));
+
   // viste: la camera scivola nella posizione scelta
   const dist = () => camera.position.distanceTo(controls.target);
   const VIEWS = {
     fronte: d => new THREE.Vector3(0, 0.15, d),
     lato:   d => new THREE.Vector3(d, 0.15, 0),
     retro:  d => new THREE.Vector3(0, 0.15, -d),
-    libera: () => START.clone()
+    libera: d => START.clone().normalize().multiplyScalar(d)
   };
   let fly = null;
   panel.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => {
     select(btn);
     view = btn.dataset.view;
-    const to = VIEWS[view](Math.max(dist(), 5));
+    const to = VIEWS[view](Math.max(dist(), 4.6)).add(controls.target);
     // nelle viste fisse il pezzo torna dritto, così fronte è davvero il fronte
     fly = { from: camera.position.clone(), to, fromRot: floater.rotation.y,
             toRot: view === 'libera' ? floater.rotation.y : Math.round(floater.rotation.y / (Math.PI * 2)) * Math.PI * 2,
@@ -255,10 +291,17 @@ async function init() {
       shadow.scale.setScalar(0.9 + (1 - k) * 0.25);
       shadow.material.opacity = 0.7 + k * 0.3;
     }
+    if (explode !== explodeTarget) {
+      explode += (explodeTarget - explode) * Math.min(1, dt * 5);
+      if (Math.abs(explodeTarget - explode) < 0.001) explode = explodeTarget;
+      const e = explode * explode * (3 - 2 * explode);   // partenza e arrivo morbidi
+      parts.forEach(p => p.obj.position.lerpVectors(p.from, p.to, e));
+    }
     if (fly) {
       fly.t = Math.min(1, fly.t + dt / 0.9);
       const e = 1 - Math.pow(1 - fly.t, 3);
       camera.position.lerpVectors(fly.from, fly.to, e);
+      if (fly.toTarget) controls.target.lerpVectors(fly.fromTarget, fly.toTarget, e);
       floater.rotation.y = fly.fromRot + (fly.toRot - fly.fromRot) * e;
       if (fly.t >= 1) fly = null;
     }
@@ -285,10 +328,10 @@ async function init() {
 }
 
 // SEGNAPOSTO: forma semplice di walkie-talkie finché non arriva il .glb
-function buildPlaceholder(THREE, RoundedBoxGeometry, shellMats) {
+function buildPlaceholder(THREE, RoundedBoxGeometry, bodyMats) {
   const g = new THREE.Group();
   const body = new THREE.MeshPhysicalMaterial({ name: 'scocca', color: '#ff5100' });
-  shellMats.push(body);
+  bodyMats.push(body);
   const dark = new THREE.MeshPhysicalMaterial({ color: '#0d0d0d', roughness: 0.08, clearcoat: 1 });
   const metalMat = new THREE.MeshStandardMaterial({ color: '#c9cbce', metalness: 1, roughness: 0.3 });
 

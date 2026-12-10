@@ -188,11 +188,11 @@ async function init() {
     box.expandByPoint(new THREE.Vector3(0, shadow.position.y - 0.05, 0));   // l'ombra sotto
     const size = box.getSize(new THREE.Vector3());
     const target = box.getCenter(new THREE.Vector3());
-    const h = size.y / 2 + 0.12;                                    // + il fluttuare
-    const r = Math.max(Math.hypot(size.x / 2, size.z / 2), 0.7);    // ingombro mentre gira (ombra compresa)
+    const h = size.y / 2 + 0.15;                                    // + il fluttuare e il saltello
+    const r = Math.max(Math.hypot(size.x / 2, size.z / 2), 0.55);   // ingombro mentre gira (ombra compresa)
     const vHalf = THREE.MathUtils.degToRad(camera.fov) / 2;
     const hHalf = Math.atan(Math.tan(vHalf) * camera.aspect);
-    const minD = (Math.max(h / Math.tan(vHalf), r / Math.tan(hHalf)) + r) * 1.04;
+    const minD = (Math.max(h / Math.tan(vHalf), r / Math.tan(hHalf)) + r * 0.6) * 1.01;
     return { target, minD };
   }
 
@@ -200,12 +200,15 @@ async function init() {
   controls.target.copy(first.target);
   controls.minDistance = first.minD;
   controls.maxDistance = first.minD * 2.2;
-  camera.position.copy(START).normalize().multiplyScalar(first.minD * 1.06).add(first.target);
+  // si parte un po' più lontano: da qui ci sono ancora alcune zoomate prima del massimo
+  const ZOOM_ROOM = 1.3;
+  camera.position.copy(START).normalize().multiplyScalar(first.minD * ZOOM_ROOM).add(first.target);
 
-  // al massimo dello zoom, se continui a zoomare BIMO si scuote invece di avvicinarsi
+  // al massimo dello zoom, se continui a zoomare BIMO fa un saltello allegro invece di avvicinarsi
   let shake = 0;
+  const SHAKE_TIME = 0.9;
   const atMax = () => camera.position.distanceTo(controls.target) <= controls.minDistance * 1.015;
-  const tryShake = () => { if (atMax() && shake < 0.25) shake = 0.6; };
+  const tryShake = () => { if (!reduceMotion && atMax() && shake < SHAKE_TIME * 0.4) shake = SHAKE_TIME; };
   renderer.domElement.addEventListener('wheel', e => { if (e.deltaY < 0) tryShake(); }, { passive: true });
   let pinch = 0;
   renderer.domElement.addEventListener('touchmove', e => {
@@ -275,7 +278,7 @@ async function init() {
     controls.minDistance = f.minD;
     controls.maxDistance = f.minD * 2.2;
     const newTarget = f.target;
-    const d = f.minD * 1.06;
+    const d = f.minD * ZOOM_ROOM;
     const dir = camera.position.clone().sub(controls.target).normalize();
     fly = { from: camera.position.clone(), to: dir.multiplyScalar(d).add(newTarget),
             fromTarget: controls.target.clone(), toTarget: newTarget, fromRot: floater.rotation.y, toRot: floater.rotation.y, t: 0 };
@@ -323,18 +326,22 @@ async function init() {
     if (!reduceMotion) {
       floater.position.y = Math.sin(t * 1.1) * 0.08;
       floater.rotation.z = Math.sin(t * 0.7) * 0.03;
-      floater.position.x = 0;
+      floater.scale.set(1, 1, 1);
       if (view === 'libera' && !dragging && !fly) floater.rotation.y += dt * 0.25;
       const k = 1 - (floater.position.y + 0.08) * 1.2;
       shadow.scale.setScalar(0.9 + (1 - k) * 0.25);
       shadow.material.opacity = 0.7 + k * 0.3;
     }
     if (shake > 0) {
-      // scossa che si smorza in poco più di mezzo secondo
+      // saltello morbido: dondola, salta due volte e si schiaccia un filo, poi si calma
       shake = Math.max(0, shake - dt);
-      const k = shake / 0.6;
-      floater.position.x = Math.sin(t * 55) * 0.05 * k;
-      floater.rotation.z += Math.sin(t * 48) * 0.07 * k;
+      const p = 1 - shake / SHAKE_TIME;            // 0 → 1
+      const k = (1 - p) * (1 - p);                 // si spegne piano
+      const wiggle = Math.sin(p * Math.PI * 2 * 3);
+      floater.rotation.z += wiggle * 0.14 * k;
+      floater.position.y += Math.abs(Math.sin(p * Math.PI * 2)) * 0.12 * k;
+      const squash = 1 + Math.sin(p * Math.PI * 4) * 0.035 * k;
+      floater.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash));
     }
     if (explode !== explodeTarget) {
       explode += (explodeTarget - explode) * Math.min(1, dt * 5);

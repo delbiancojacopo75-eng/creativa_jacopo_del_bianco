@@ -139,74 +139,86 @@ async function init() {
   spin.add(holder);
   floater.add(spin);
 
-  // 5. camera ferma davanti; si gira BIMO, non la camera (niente zoom, la rotella fa scorrere la pagina)
+  // 5. camera ferma davanti, all'altezza di BIMO; BIMO sta in piedi e gira solo attorno al suo asse
+  // (niente zoom, la rotella fa scorrere la pagina)
   const FLOAT = 0.08;   // quanto sale e scende fluttuando
-  const MARGIN = 1.02;  // un filo d'aria attorno
+  const MARGIN = 1.03;  // un filo d'aria attorno
 
-  // INQUADRATURA "A PROVA DI GIRO": misuro la punta più lontana dal centro di rotazione
-  // (raggio della sfera che contiene BIMO). Se la sfera sta nel riquadro, BIMO ci sta
-  // in qualunque posizione lo giri, chiuso o esploso.
-  function radiusFor(exploded) {
+  // INQUADRATURA: per ogni punto di BIMO tengo altezza (y) e distanza dall'asse (rho).
+  // Da questi calcolo la distanza minima della camera perché BIMO stia tutto nel riquadro
+  // da qualunque lato lo giri: è la più vicina possibile, quindi BIMO è il più grande possibile.
+  function pointsFor(exploded) {
     const now = parts.map(p => p.obj.position.clone());
     parts.forEach(p => p.obj.position.copy(exploded ? p.to : p.from));
-    const keepF = floater.matrix.clone(), keepFP = floater.position.clone(), keepFR = floater.rotation.clone();
-    const keepS = spin.quaternion.clone();
-    floater.position.set(0, 0, 0); floater.rotation.set(0, 0, 0); spin.quaternion.identity();
+    const keepP = floater.position.clone(), keepR = floater.rotation.clone(), keepS = spin.rotation.y;
+    floater.position.set(0, 0, 0); floater.rotation.set(0, 0, 0); spin.rotation.y = 0;
     floater.updateMatrixWorld(true);
-    let r = 0;
+    // tengo solo i punti "più fuori" per fasce di altezza: bastano e il calcolo resta leggero
+    const bins = new Map();
     const v = new THREE.Vector3();
     holder.traverse(o => {
       if (!o.isMesh || !o.visible) return;
       const pos = o.geometry.attributes.position;
       for (let i = 0; i < pos.count; i++) {
         v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
-        r = Math.max(r, v.length());
+        const y = Math.abs(v.y), rho = Math.hypot(v.x, v.z);
+        const k = Math.round(y * 200);
+        const b = bins.get(k);
+        if (!b) bins.set(k, [y, rho]);
+        else { b[0] = Math.max(b[0], y); b[1] = Math.max(b[1], rho); }
       }
     });
     parts.forEach((p, i) => p.obj.position.copy(now[i]));
-    floater.position.copy(keepFP); floater.rotation.copy(keepFR); spin.quaternion.copy(keepS);
+    floater.position.copy(keepP); floater.rotation.copy(keepR); spin.rotation.y = keepS;
     floater.updateMatrixWorld(true);
-    return r;
+    return [...bins.values()];
   }
-  const radius = [radiusFor(false), radiusFor(true)];
+  const shape = [pointsFor(false), pointsFor(true)];
   function distFor(exploded) {
-    const r = radius[exploded ? 1 : 0] * MARGIN;
-    const vHalf = THREE.MathUtils.degToRad(camera.fov) / 2;
-    const hHalf = Math.atan(Math.tan(vHalf) * camera.aspect);
-    return Math.max((r + FLOAT) / Math.sin(vHalf), r / Math.sin(hHalf));
+    const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+    const sinH = Math.sin(Math.atan(tanV * camera.aspect));
+    let d = 0;
+    for (const [y, rho] of shape[exploded ? 1 : 0]) {
+      // in alto/in basso: il punto più vicino alla camera è avanti di rho
+      d = Math.max(d, (y + FLOAT) * MARGIN / tanV + rho, rho * MARGIN / sinH);
+    }
+    return d;
   }
   camera.position.set(0, 0, distFor(false));
   camera.lookAt(0, 0, 0);
 
-  // posizione di partenza: tre quarti, un po' dall'alto
-  const START = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12, -0.55, 0));
-  spin.quaternion.copy(START);
+  // posizione di partenza: di tre quarti
+  spin.rotation.y = -0.55;
 
-  // TRASCINAMENTO: muovi il mouse (o il dito) e BIMO gira in quella direzione, senza limiti.
-  // Lasciato andare, continua un attimo per inerzia.
+  // TRASCINAMENTO: BIMO segue il mouse (o il dito) in orizzontale, alla stessa velocità.
+  // Lasciato andare, rallenta morbido e torna a girare piano da solo.
   const canvas = renderer.domElement;
-  canvas.style.touchAction = 'none';
-  const SPEED = 0.008;
-  let drag = null, velX = 0, velY = 0;
-  const axisY = new THREE.Vector3(0, 1, 0), axisX = new THREE.Vector3(1, 0, 0), q = new THREE.Quaternion();
-  function turn(dx, dy) {
-    q.setFromAxisAngle(axisY, dx * SPEED); spin.quaternion.premultiply(q);
-    q.setFromAxisAngle(axisX, dy * SPEED); spin.quaternion.premultiply(q);
-  }
+  canvas.style.touchAction = 'pan-y';   // su telefono lo scorrimento verticale resta alla pagina
+  const PX = 0.0085;                    // radianti per pixel di trascinamento
+  const IDLE = 0.25;                    // velocità del giro da solo (radianti al secondo)
+  let drag = null, vel = IDLE;          // vel = velocità attuale di rotazione (rad/s)
   canvas.addEventListener('pointerdown', e => {
-    drag = { x: e.clientX, y: e.clientY };
-    velX = velY = 0;
+    drag = { x: e.clientX, t: performance.now(), v: 0 };
     canvas.setPointerCapture(e.pointerId);
     viewer.classList.add('is-dragging');
   });
   canvas.addEventListener('pointermove', e => {
     if (!drag) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    drag.x = e.clientX; drag.y = e.clientY;
-    turn(dx, dy);
-    velX = dx; velY = dy;
+    const now = performance.now();
+    const dx = e.clientX - drag.x;
+    const dt = Math.max(1, now - drag.t) / 1000;
+    spin.rotation.y += dx * PX;
+    // velocità del gesto, ammorbidita (serve per l'inerzia quando lasci)
+    drag.v = drag.v * 0.6 + (dx * PX / dt) * 0.4;
+    drag.x = e.clientX; drag.t = now;
   });
-  const release = () => { drag = null; viewer.classList.remove('is-dragging'); };
+  const release = () => {
+    if (!drag) return;
+    // se il mouse era fermo prima di lasciare, niente spinta
+    vel = performance.now() - drag.t > 80 ? 0 : drag.v;
+    drag = null;
+    viewer.classList.remove('is-dragging');
+  };
   canvas.addEventListener('pointerup', release);
   canvas.addEventListener('pointercancel', release);
 
@@ -271,10 +283,11 @@ async function init() {
       const e = explode * explode * (3 - 2 * explode);   // partenza e arrivo morbidi
       parts.forEach(p => p.obj.position.lerpVectors(p.from, p.to, e));
     }
-    if (!drag && (Math.abs(velX) > 0.05 || Math.abs(velY) > 0.05)) {   // inerzia
-      turn(velX, velY);
-      const k = Math.pow(0.9, dt * 60);
-      velX *= k; velY *= k;
+    if (!drag && !reduceMotion) {
+      // inerzia: dalla velocità del lancio si torna piano al giro lento, nella stessa direzione
+      const dir = vel < 0 ? -1 : 1;
+      vel += (IDLE * dir - vel) * (1 - Math.pow(0.04, dt));
+      spin.rotation.y += vel * dt;
     }
     if (zoomFly) {
       zoomFly.t = Math.min(1, zoomFly.t + dt / 0.9);
@@ -301,7 +314,7 @@ async function init() {
     zoomFly = null;
     camera.position.z = distFor(explodeTarget === 1);
   };
-  // il visore cambia misura con la finestra e quando l'header entra o esce
+  // il visore cambia misura solo con la finestra: BIMO si ridimensiona in proporzione
   new ResizeObserver(resize).observe(viewer);
 
   viewer.classList.add('is-ready');

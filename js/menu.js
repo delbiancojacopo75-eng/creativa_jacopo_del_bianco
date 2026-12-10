@@ -10,6 +10,39 @@ function setMenu(open) {
 
 burger.addEventListener('click', () => setMenu(!header.classList.contains('is-open')));
 
+// ---------- Header: sparisce scorrendo in giù, riappare (con un filo d'ombra) scorrendo in su ----------
+let lastY = window.scrollY;
+let ticking = false;
+function updateHeader() {
+  const y = window.scrollY;
+  const h = header.offsetHeight;
+  const dy = y - lastY;
+  if (header.classList.contains('is-open')) { header.classList.remove('is-hidden'); }
+  else if (y <= h) { header.classList.remove('is-hidden'); }          // in cima resta sempre visibile
+  else if (dy > 4) { header.classList.add('is-hidden'); }             // giù: esce
+  else if (dy < -4) { header.classList.remove('is-hidden'); }         // su: rientra
+  header.classList.toggle('is-raised', y > 2);
+  if (Math.abs(dy) > 4) lastY = y;
+  ticking = false;
+}
+window.addEventListener('scroll', () => { if (!ticking) { requestAnimationFrame(updateHeader); ticking = true; } }, { passive: true });
+updateHeader();
+
+// voci del menu: andando in giù l'header sparisce, quindi la sezione arriva in cima;
+// andando in su l'header ricompare, quindi la sezione si ferma sotto di lui
+document.querySelectorAll('a[href^="#"], a[href^="index.html#"]').forEach(a => {
+  const id = a.getAttribute('href').split('#')[1];
+  const target = id && document.getElementById(id);
+  if (!target) return;
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    const top = target.getBoundingClientRect().top + window.scrollY;
+    const goingUp = top < window.scrollY;
+    window.scrollTo({ top: goingUp ? top - header.offsetHeight : top, behavior: 'smooth' });
+    history.replaceState(null, '', `#${id}`);
+  });
+});
+
 // chiude il menu quando si clicca una voce
 document.querySelectorAll('.header__nav a').forEach(link => {
   link.addEventListener('click', () => setMenu(false));
@@ -50,12 +83,32 @@ if (!reduceMotion && 'IntersectionObserver' in window) {
                  () => intro.classList.add('is-pending'), 0.4);
   }
 
-  // My work: le voci entrano alternate da sinistra e da destra
+  // My work: ogni voce parte quando entra davvero nello schermo (IntersectionObserver),
+  // una dopo l'altra da sinistra; quando la sezione esce del tutto si ricaricano
   const work = document.querySelector('.work');
   if (work) {
-    work.classList.add('is-pending');
-    watch(work, () => work.classList.remove('is-pending'),
-                () => work.classList.add('is-pending'), 0.25);
+    const items = [...work.querySelectorAll('.work__list li')];
+    items.forEach(li => li.classList.add('is-pending'));
+    // le voci in attesa sono spostate fuori a sinistra (e tagliate dalla sezione), quindi
+    // l'IntersectionObserver controlla la sezione, e mentre è a schermo guardo l'altezza di ogni voce
+    let active = false, raf = 0;
+    const check = () => {
+      raf = 0;
+      let n = 0;
+      items.forEach(li => {
+        if (!li.classList.contains('is-pending')) return;
+        const r = li.getBoundingClientRect();
+        if (r.top < innerHeight * 0.9 && r.bottom > 0) {
+          li.style.setProperty('--delay', `${n * 0.12}s`);   // le voci che entrano insieme partono sfalsate
+          n++;
+          li.classList.remove('is-pending');
+        }
+      });
+    };
+    const onScroll = () => { if (active && !raf) raf = requestAnimationFrame(check); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    new IntersectionObserver(([e]) => { active = e.isIntersecting; if (active) onScroll(); }).observe(work);
+    watch(work, () => {}, () => items.forEach(li => { li.style.removeProperty('--delay'); li.classList.add('is-pending'); }), 0);
   }
 
   // Progetti: il + rotola da sinistra a destra e "disegna" il titolo
@@ -162,4 +215,27 @@ if (form) {
   form.querySelectorAll('input, textarea').forEach(input => {
     input.addEventListener('input', () => input.closest('.field').classList.remove('is-error'));
   });
+}
+
+// ---------- Lightbox privacy: si apre dal consenso del form invece di cambiare pagina ----------
+const lightbox = document.getElementById('privacy-lightbox');
+const lbLink = document.querySelector('.js-privacy-lightbox');
+if (lightbox && lbLink && typeof lightbox.showModal === 'function') {
+  const close = () => { lightbox.close(); };
+  lbLink.addEventListener('click', e => {
+    e.preventDefault();           // il clic sul link non spunta la casella
+    lightbox.showModal();
+    document.body.classList.add('has-lightbox');
+    lightbox.querySelector('.lightbox__box').scrollTop = 0;
+  });
+  lightbox.addEventListener('close', () => { document.body.classList.remove('has-lightbox'); lbLink.focus(); });
+  lightbox.querySelector('.lightbox__close').addEventListener('click', close);
+  // "Ho letto" chiude e spunta il consenso
+  lightbox.querySelector('.lightbox__ok').addEventListener('click', () => {
+    const box = form && form.querySelector('input[name="privacy"]');
+    if (box) { box.checked = true; box.closest('.field').classList.remove('is-error'); }
+    close();
+  });
+  // clic sullo sfondo scuro: chiude
+  lightbox.addEventListener('click', e => { if (e.target === lightbox) close(); });
 }

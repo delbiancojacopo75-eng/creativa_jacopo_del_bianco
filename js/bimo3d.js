@@ -274,9 +274,9 @@ async function init() {
 
   // i tre modelli pronti; poi ogni parte si può cambiare a piacere
   const PRESETS = {
-    x: { corpo: '#f2f1ec', cover: '#55575a', antenna: '#55575a', accessori: '#ff5100' },   // BIMO X
-    y: { corpo: '#1c1c1c', cover: '#f2f1ec', antenna: '#1c1c1c', accessori: '#18c3ba' },   // BIMO Y
-    p: { corpo: '#55575a', cover: '#1c1c1c', antenna: '#1c1c1c', accessori: '#ee98ad' }    // BIMO P
+    x: { corpo: '#f2f1ec', cover: '#55575a', antenna: '#55575a', accessori: '#ff5100' },   // Classic
+    y: { corpo: '#1c1c1c', cover: '#f2f1ec', antenna: '#1c1c1c', accessori: '#18c3ba' },   // London
+    p: { corpo: '#55575a', cover: '#1c1c1c', antenna: '#1c1c1c', accessori: '#ee98ad' }    // Singapore
   };
 
   const panel = document.querySelector('.bimo3d__panel');
@@ -287,14 +287,14 @@ async function init() {
   };
   const groupOf = key => panel.querySelector(`[data-group="${key}"]`);
 
-  // il campo "Modello" dice BIMO X / Y / P se i colori coincidono, altrimenti "Personalizzato"
+  // il campo "Modello" dice Classic / London / Singapore se i colori coincidono, altrimenti "Personalizzato"
   function updateModel() {
     const now = {};
     Object.keys(MATS).forEach(k => { now[k] = groupOf(k).querySelector('.is-selected').dataset.color; });
     const match = Object.keys(PRESETS).find(id => Object.keys(MATS).every(k => PRESETS[id][k] === now[k]));
     const g = groupOf('modello');
     g.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('is-selected', b.dataset.preset === match));
-    g.querySelector('.bimo3d__value').textContent = match ? `BIMO ${match.toUpperCase()}` : 'Personalizzato';
+    g.querySelector('.bimo3d__value').textContent = match ? g.querySelector(`[data-preset="${match}"]`).dataset.name : 'Personalizzato';
   }
 
   function applyPreset(id) {

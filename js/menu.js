@@ -33,7 +33,7 @@ updateHeader();
 document.querySelectorAll('a[href^="#"], a[href^="index.html#"]').forEach(a => {
   const id = a.getAttribute('href').split('#')[1];
   const target = id && document.getElementById(id);
-  if (!target) return;
+  if (!target || target.tagName === 'DIALOG') return;
   a.addEventListener('click', e => {
     e.preventDefault();
     const top = target.getBoundingClientRect().top + window.scrollY;
@@ -91,11 +91,12 @@ if (!reduceMotion && 'IntersectionObserver' in window) {
     items.forEach(li => li.classList.add('is-pending'));
     // le voci in attesa sono spostate fuori a sinistra (e tagliate dalla sezione), quindi
     // l'IntersectionObserver controlla la sezione, e mentre è a schermo guardo l'altezza di ogni voce
-    let active = false, raf = 0;
+    let active = false, raf = 0, prevY = window.scrollY, goingUp = false;
     const check = () => {
       raf = 0;
       let n = 0;
-      items.forEach(li => {
+      // scendendo partono dalla prima voce in giù, risalendo dall'ultima verso l'alto
+      (goingUp ? [...items].reverse() : items).forEach(li => {
         if (!li.classList.contains('is-pending')) return;
         const r = li.getBoundingClientRect();
         if (r.top < innerHeight * 0.9 && r.bottom > 0) {
@@ -105,7 +106,11 @@ if (!reduceMotion && 'IntersectionObserver' in window) {
         }
       });
     };
-    const onScroll = () => { if (active && !raf) raf = requestAnimationFrame(check); };
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y !== prevY) { goingUp = y < prevY; prevY = y; }   // direzione dell'ultimo scorrimento
+      if (active && !raf) raf = requestAnimationFrame(check);
+    };
     window.addEventListener('scroll', onScroll, { passive: true });
     new IntersectionObserver(([e]) => { active = e.isIntersecting; if (active) onScroll(); }).observe(work);
     watch(work, () => {}, () => items.forEach(li => { li.style.removeProperty('--delay'); li.classList.add('is-pending'); }), 0);
@@ -220,11 +225,15 @@ if (form) {
 // ---------- Lightbox privacy: si apre dal consenso del form invece di cambiare pagina ----------
 const lightbox = document.getElementById('privacy-lightbox');
 const lbLink = document.querySelector('.js-privacy-lightbox');
-if (lightbox && lbLink && typeof lightbox.showModal === 'function') {
-  const close = () => { lightbox.close(); };
+if (lightbox && lbLink) {
+  const hasDialog = typeof lightbox.showModal === 'function';
+  const close = () => {
+    if (hasDialog) lightbox.close();
+    else { lightbox.removeAttribute('open'); lightbox.dispatchEvent(new Event('close')); }
+  };
   lbLink.addEventListener('click', e => {
     e.preventDefault();           // il clic sul link non spunta la casella
-    lightbox.showModal();
+    if (hasDialog) lightbox.showModal(); else lightbox.setAttribute('open', '');
     document.body.classList.add('has-lightbox');
     lightbox.querySelector('.lightbox__box').scrollTop = 0;
   });

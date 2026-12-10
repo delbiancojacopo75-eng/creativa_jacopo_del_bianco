@@ -22,7 +22,9 @@
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; }
+/* niente scorrimento morbido globale: tornando dalle pagine legali si apre subito sui contatti;
+   lo scorrimento morbido del menu lo gestisce il JavaScript */
+html { scroll-behavior: auto; }
 body {
   font-family: var(--font);
   background: var(--white);
@@ -382,6 +384,7 @@ main, .footer { width: 100%; }
   border: 0; padding: 0; margin: auto; background: transparent; color: var(--orange);
   width: min(760px, calc(100vw - 32px)); max-height: calc(100dvh - 64px);
 }
+.lightbox[open] { position: fixed; inset: 0; z-index: 50; }
 .lightbox::backdrop { background: rgba(0, 0, 0, .7); backdrop-filter: blur(3px); }
 .lightbox[open] { animation: lbIn .35s cubic-bezier(.2,.7,.2,1); }
 .lightbox[open]::backdrop { animation: lbFade .35s ease; }

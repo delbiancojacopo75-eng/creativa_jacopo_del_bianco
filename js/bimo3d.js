@@ -220,29 +220,23 @@ async function init() {
   renderer.domElement.addEventListener('touchend', () => { pinch = 0; });
 
   // 6. scelte del pannello
-  let finish = 'opaca';
   let view = 'libera';
 
+  // finitura sempre opaca; l'Alluminio (solo cover) è metallo satinato
   function paint(mats, isMetal) {
     mats.forEach(m => {
       m.metalness = isMetal ? 1 : 0;
       m.envMapIntensity = isMetal ? 1 : 0.55;
-      if (finish === 'lucida') {
-        m.roughness = isMetal ? 0.1 : 0.18;
-        m.clearcoat = 1;
-        m.clearcoatRoughness = 0.04;
-      } else {
-        m.roughness = isMetal ? 0.38 : 0.72;
-        m.clearcoat = 0;
-      }
+      m.roughness = isMetal ? 0.35 : 0.72;
+      m.clearcoat = 0;
       m.needsUpdate = true;
     });
   }
   const setColor = (mats, hex) => mats.forEach(m => m.color.set(hex));
-  function updateMaterial() { paint(bodyMats, false); paint(coverMats, false); }
   setColor(bodyMats, '#f2f1ec');
-  setColor(coverMats, '#d0d1cd');
-  updateMaterial();
+  setColor(coverMats, '#b4b6b3');
+  paint(bodyMats, false);
+  paint(coverMats, false);
 
   const panel = document.querySelector('.bimo3d__panel');
   const select = (btn) => {
@@ -253,13 +247,9 @@ async function init() {
 
   panel.querySelectorAll('[data-color]').forEach(btn => btn.addEventListener('click', () => {
     select(btn);
-    const isCover = btn.closest('.bimo3d__group').dataset.group === 'cover';
-    setColor(isCover ? coverMats : bodyMats, btn.dataset.color);
-  }));
-  panel.querySelectorAll('[data-finish]').forEach(btn => btn.addEventListener('click', () => {
-    select(btn);
-    finish = btn.dataset.finish;
-    updateMaterial();
+    const mats = btn.closest('.bimo3d__group').dataset.group === 'cover' ? coverMats : bodyMats;
+    setColor(mats, btn.dataset.color);
+    paint(mats, btn.dataset.metal === '1');
   }));
   panel.querySelectorAll('[data-mode]').forEach(btn => btn.addEventListener('click', () => {
     select(btn);

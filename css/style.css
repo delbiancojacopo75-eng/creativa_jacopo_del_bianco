@@ -196,11 +196,7 @@ main, .footer { width: 100%; }
 
 .giratubo-bottom { object-position: 50% 64.6%; }
 .ape-flip { transform: scaleX(-1); object-position: 50% 16.7%; }
-/* ============ BIMO: foto provvisoria + visore 3D ============ */
-.bimo-photo {
-  display: grid; place-items: center; background: #efefef; color: #9a9a9a;
-  font-size: var(--fs-small); line-height: var(--lh-small);
-}
+/* ============ BIMO: visore 3D ============ */
 .bimo3d {
   display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 48px;
   padding: 100px var(--side) 120px;

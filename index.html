@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Jacopo Del Bianco — Portfolio</title>
-  <link rel="stylesheet" href="css/style.css?v=18">
+  <link rel="stylesheet" href="css/style.css?v=19">
 </head>
 <body>
 
@@ -57,7 +57,7 @@
         <li><a href="#come-back"><span class="work__name">Come back to earth</span> <span class="work__meta">Graphic - 2026</span></a></li>
         <li><a href="#ape"><span class="work__name">A.P.E.</span> <span class="work__meta">Product - 2026</span></a></li>
         <li><a href="#tornanza"><span class="work__name">Tornanza</span> <span class="work__meta">Graphic - 2026</span></a></li>
-        <li><a href="#sos"><span class="work__name">S.O.S.</span> <span class="work__meta">Brand identity - 2026</span></a></li>
+        <li><a href="#bimo"><span class="work__name">BIMO</span> <span class="work__meta">Product - 2026</span></a></li>
       </ul>
     </section>
 
@@ -196,25 +196,72 @@
       </div>
     </section>
 
-    <!-- S.O.S. -->
-    <section class="project project--white" id="sos">
+    <!-- BIMO -->
+    <section class="project project--white" id="bimo">
       <div class="project__head">
-        <h2 class="project__title">S.O.S. <span>Brand identity - 2026</span></h2>
-        <button class="project__toggle" type="button" aria-expanded="false" aria-controls="desc-sos" aria-label="Mostra descrizione"><span></span><span></span></button>
+        <h2 class="project__title">BIMO <span>Product - 2026</span></h2>
+        <button class="project__toggle" type="button" aria-expanded="false" aria-controls="desc-bimo" aria-label="Mostra descrizione"><span></span><span></span></button>
       </div>
       <div class="project__media">
-      <img class="img-full h-842" src="img/sos-hero.jpg" alt="S.O.S. — kit">
-      <div class="pair">
-        <img class="h-943" src="img/sos-1.jpg" alt="S.O.S. — manifesto 1">
-        <img class="h-943 sos-crop" src="img/sos-2.jpg" alt="S.O.S. — manifesto 2">
-      </div>
-      <div class="project__panel" id="desc-sos" aria-hidden="true">
+      <!-- FOTO: da sostituire con <img class="img-full h-842" src="img/bimo-hero.jpg" alt="BIMO"> -->
+      <div class="img-full h-842 bimo-photo" role="img" aria-label="Foto di BIMO"><span>Foto di BIMO in arrivo</span></div>
+      <div class="project__panel" id="desc-bimo" aria-hidden="true">
         <div class="project__text">
-        <p>Brand di kit esperienziali pronti all’uso, con tutto il necessario per una serata completa senza bisogno<br> di organizzare nulla.</p>
-        <p>Il punto di partenza è “sbatti”, parola che i giovani usano ogni giorno per indicare il darsi da fare, spesso in modo faticoso e inutile.</p>
-        <p>Da qui un progetto che semplifica l’esperienza dall’acquisto allo smaltimento del kit:<br> toglie lo sbatti e lascia solo il piacere della serata.</p>
+        <p>BIMO trasforma l’Apple Watch in un walkie-talkie.</p>
+        <p>L’orologio si inserisce nel guscio e, con una rotellina, si usa come un piccolo telefono: un gesto più analogico per uno strumento digitale.</p>
+        <p>(testo provvisorio: la descrizione definitiva arriva per ultima)</p>
       </div>
       </div>
+      </div>
+
+      <!-- VISORE 3D: il modello fluttua, si gira col mouse, si cambiano materiale e vista -->
+      <div class="bimo3d">
+        <div class="bimo3d__viewer" id="bimo-viewer">
+          <p class="bimo3d__loading">Caricamento del modello 3D…</p>
+        </div>
+        <aside class="bimo3d__panel">
+          <p class="bimo3d__over">Product - 2026</p>
+          <h3 class="bimo3d__name">BIMO</h3>
+          <p class="bimo3d__desc">Il guscio che fa dell’Apple Watch un walkie-talkie. Giralo, cambia il materiale e guardalo da più lati.</p>
+
+          <div class="bimo3d__group" data-group="colore">
+            <p class="bimo3d__label">Colore <span class="bimo3d__value">Arancione</span></p>
+            <div class="bimo3d__swatches">
+              <button class="bimo3d__swatch is-selected" type="button" data-color="#ff5100" data-name="Arancione" aria-label="Arancione" style="--c:#ff5100"></button>
+              <button class="bimo3d__swatch" type="button" data-color="#f2f0eb" data-name="Bianco" aria-label="Bianco" style="--c:#f2f0eb"></button>
+              <button class="bimo3d__swatch" type="button" data-color="#1c1c1c" data-name="Nero" aria-label="Nero" style="--c:#1c1c1c"></button>
+              <button class="bimo3d__swatch" type="button" data-color="#a9acb0" data-name="Alluminio" data-metal="1" aria-label="Alluminio" style="--c:linear-gradient(135deg,#dfe1e3,#a3a6aa 45%,#c9cbcd 60%,#8c8f93)"></button>
+            </div>
+          </div>
+
+          <div class="bimo3d__group" data-group="finitura">
+            <p class="bimo3d__label">Finitura <span class="bimo3d__value">Opaca</span></p>
+            <div class="bimo3d__buttons">
+              <button class="bimo3d__btn is-selected" type="button" data-finish="opaca" data-name="Opaca">Opaca</button>
+              <button class="bimo3d__btn" type="button" data-finish="lucida" data-name="Lucida">Lucida</button>
+            </div>
+          </div>
+
+          <div class="bimo3d__group" data-group="vista">
+            <p class="bimo3d__label">Vista <span class="bimo3d__value">Libera</span></p>
+            <div class="bimo3d__buttons">
+              <button class="bimo3d__btn is-selected" type="button" data-view="libera" data-name="Libera">Libera</button>
+              <button class="bimo3d__btn" type="button" data-view="fronte" data-name="Fronte">Fronte</button>
+              <button class="bimo3d__btn" type="button" data-view="lato" data-name="Lato">Lato</button>
+              <button class="bimo3d__btn" type="button" data-view="retro" data-name="Retro">Retro</button>
+            </div>
+          </div>
+
+          <div class="bimo3d__group" data-group="resa">
+            <p class="bimo3d__label">Visualizzazione <span class="bimo3d__value">Solido</span></p>
+            <div class="bimo3d__buttons">
+              <button class="bimo3d__btn is-selected" type="button" data-mode="solido" data-name="Solido">Solido</button>
+              <button class="bimo3d__btn" type="button" data-mode="linee" data-name="Linee">Linee</button>
+            </div>
+          </div>
+
+          <p class="bimo3d__hint">Trascina per girare BIMO, usa la rotella o due dita per avvicinarti.</p>
+        </aside>
       </div>
     </section>
 
@@ -323,6 +370,13 @@
       <button class="lightbox__ok" type="button">Ho letto</button>
     </div>
   </dialog>
-  <script src="js/menu.js?v=18"></script>
+  <script type="importmap">
+    { "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    } }
+  </script>
+  <script type="module" src="js/bimo3d.js?v=19"></script>
+  <script src="js/menu.js?v=19"></script>
 </body>
 </html>

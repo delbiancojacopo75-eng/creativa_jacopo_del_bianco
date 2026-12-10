@@ -166,11 +166,55 @@ async function init() {
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.enablePan = false;
-  controls.minDistance = 2.4;
-  controls.maxDistance = 9;
-  controls.target.set(0, -0.12, 0);   // un filo sotto il centro: lascia spazio all'ombra
+  // si gira attorno a BIMO ma non da sotto né da sopra a picco
+  controls.minPolarAngle = THREE.MathUtils.degToRad(55);
+  controls.maxPolarAngle = THREE.MathUtils.degToRad(108);
   // su telefono lo scorrimento verticale resta alla pagina, il trascinamento orizzontale gira BIMO
   renderer.domElement.style.touchAction = 'pan-y';
+
+  // ZOOM MASSIMO: la distanza minima è quella a cui BIMO (con l'ombra e il suo fluttuare)
+  // sta tutto dentro il riquadro, da qualunque lato lo giri. Più vicino non si va.
+  function frameFor(exploded) {
+    const now = parts.map(p => p.obj.position.clone());
+    parts.forEach(p => p.obj.position.copy(exploded ? p.to : p.from));
+    const keepPos = floater.position.clone(), keepRot = floater.rotation.clone();
+    floater.position.set(0, 0, 0);
+    floater.rotation.set(0, 0, 0);
+    floater.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(holder);
+    parts.forEach((p, i) => p.obj.position.copy(now[i]));
+    floater.position.copy(keepPos);
+    floater.rotation.copy(keepRot);
+    box.expandByPoint(new THREE.Vector3(0, shadow.position.y - 0.05, 0));   // l'ombra sotto
+    const size = box.getSize(new THREE.Vector3());
+    const target = box.getCenter(new THREE.Vector3());
+    const h = size.y / 2 + 0.12;                                    // + il fluttuare
+    const r = Math.max(Math.hypot(size.x / 2, size.z / 2), 0.7);    // ingombro mentre gira (ombra compresa)
+    const vHalf = THREE.MathUtils.degToRad(camera.fov) / 2;
+    const hHalf = Math.atan(Math.tan(vHalf) * camera.aspect);
+    const minD = (Math.max(h / Math.tan(vHalf), r / Math.tan(hHalf)) + r) * 1.04;
+    return { target, minD };
+  }
+
+  const first = frameFor(false);
+  controls.target.copy(first.target);
+  controls.minDistance = first.minD;
+  controls.maxDistance = first.minD * 2.2;
+  camera.position.copy(START).normalize().multiplyScalar(first.minD * 1.06).add(first.target);
+
+  // al massimo dello zoom, se continui a zoomare BIMO si scuote invece di avvicinarsi
+  let shake = 0;
+  const atMax = () => camera.position.distanceTo(controls.target) <= controls.minDistance * 1.015;
+  const tryShake = () => { if (atMax() && shake < 0.25) shake = 0.6; };
+  renderer.domElement.addEventListener('wheel', e => { if (e.deltaY < 0) tryShake(); }, { passive: true });
+  let pinch = 0;
+  renderer.domElement.addEventListener('touchmove', e => {
+    if (e.touches.length !== 2) { pinch = 0; return; }
+    const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    if (pinch && d > pinch + 4) tryShake();   // le dita si allargano = vuoi avvicinarti
+    pinch = d;
+  }, { passive: true });
+  renderer.domElement.addEventListener('touchend', () => { pinch = 0; });
 
   // 6. scelte del pannello
   let finish = 'opaca';
@@ -226,19 +270,12 @@ async function init() {
   panel.querySelectorAll('[data-explode]').forEach(btn => btn.addEventListener('click', () => {
     select(btn);
     explodeTarget = btn.dataset.explode === '1' ? 1 : 0;
-    // inquadro tutto il pezzo nella posizione finale (chiuso o esploso):
-    // misuro l'ingombro con le parti già spostate, poi le rimetto dove sono
-    const now = parts.map(p => p.obj.position.clone());
-    parts.forEach(p => p.obj.position.copy(explodeTarget ? p.to : p.from));
-    floater.updateMatrixWorld(true);
-    const fit = new THREE.Box3().setFromObject(holder);
-    parts.forEach((p, i) => p.obj.position.copy(now[i]));
-    const fitSize = fit.getSize(new THREE.Vector3());
-    const newTarget = fit.getCenter(new THREE.Vector3()).setY(fit.getCenter(new THREE.Vector3()).y - 0.12);
-    const vFov = THREE.MathUtils.degToRad(camera.fov) / 2;
-    const needH = (fitSize.y / 2 + 0.35) / Math.tan(vFov);
-    const needW = (Math.max(fitSize.x, fitSize.z) / 2 + 0.3) / (Math.tan(vFov) * camera.aspect);
-    const d = Math.max(needH, needW, 4.2);
+    // inquadro tutto il pezzo nella posizione finale e aggiorno lo zoom massimo
+    const f = frameFor(explodeTarget);
+    controls.minDistance = f.minD;
+    controls.maxDistance = f.minD * 2.2;
+    const newTarget = f.target;
+    const d = f.minD * 1.06;
     const dir = camera.position.clone().sub(controls.target).normalize();
     fly = { from: camera.position.clone(), to: dir.multiplyScalar(d).add(newTarget),
             fromTarget: controls.target.clone(), toTarget: newTarget, fromRot: floater.rotation.y, toRot: floater.rotation.y, t: 0 };
@@ -256,7 +293,7 @@ async function init() {
   panel.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => {
     select(btn);
     view = btn.dataset.view;
-    const to = VIEWS[view](Math.max(dist(), 4.6)).add(controls.target);
+    const to = VIEWS[view](Math.max(dist(), controls.minDistance)).add(controls.target);
     // nelle viste fisse il pezzo torna dritto, così fronte è davvero il fronte
     fly = { from: camera.position.clone(), to, fromRot: floater.rotation.y,
             toRot: view === 'libera' ? floater.rotation.y : Math.round(floater.rotation.y / (Math.PI * 2)) * Math.PI * 2,
@@ -286,10 +323,18 @@ async function init() {
     if (!reduceMotion) {
       floater.position.y = Math.sin(t * 1.1) * 0.08;
       floater.rotation.z = Math.sin(t * 0.7) * 0.03;
+      floater.position.x = 0;
       if (view === 'libera' && !dragging && !fly) floater.rotation.y += dt * 0.25;
       const k = 1 - (floater.position.y + 0.08) * 1.2;
       shadow.scale.setScalar(0.9 + (1 - k) * 0.25);
       shadow.material.opacity = 0.7 + k * 0.3;
+    }
+    if (shake > 0) {
+      // scossa che si smorza in poco più di mezzo secondo
+      shake = Math.max(0, shake - dt);
+      const k = shake / 0.6;
+      floater.position.x = Math.sin(t * 55) * 0.05 * k;
+      floater.rotation.z += Math.sin(t * 48) * 0.07 * k;
     }
     if (explode !== explodeTarget) {
       explode += (explodeTarget - explode) * Math.min(1, dt * 5);
@@ -320,6 +365,9 @@ async function init() {
     camera.aspect = viewer.clientWidth / viewer.clientHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(viewer.clientWidth, viewer.clientHeight);
+    const f = frameFor(explodeTarget === 1);
+    controls.minDistance = f.minD;
+    controls.maxDistance = f.minD * 2.2;
   };
   window.addEventListener('resize', resize);
 

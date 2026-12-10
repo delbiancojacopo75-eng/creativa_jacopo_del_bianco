@@ -206,7 +206,7 @@ main, .footer { width: 100%; }
   position: sticky; top: 24px; align-self: start;   /* resta a schermo mentre usi il pannello */
   height: clamp(560px, calc(100svh - 48px), 1000px);
   background: var(--white); overflow: hidden;
-  cursor: grab; touch-action: pan-y;
+  cursor: grab; touch-action: none;
   transition: top .4s cubic-bezier(.2,.7,.2,1), height .4s cubic-bezier(.2,.7,.2,1);
 }
 .bimo3d__viewer:active { cursor: grabbing; }

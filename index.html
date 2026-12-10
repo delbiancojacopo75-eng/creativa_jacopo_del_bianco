@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Jacopo Del Bianco — Portfolio</title>
-  <link rel="stylesheet" href="css/style.css?v=30">
+  <link rel="stylesheet" href="css/style.css?v=32">
 </head>
 <body>
 
@@ -213,7 +213,7 @@
       </div>
       </div>
 
-      <!-- VISORE 3D: il modello fluttua, si gira col mouse, si cambiano materiale e vista -->
+      <!-- VISORE 3D: il modello fluttua, si gira col mouse in ogni direzione, si cambiano colori e montaggio -->
       <div class="bimo3d">
         <div class="bimo3d__viewer" id="bimo-viewer">
           <p class="bimo3d__loading">Caricamento del modello 3D…</p>
@@ -224,7 +224,7 @@
           <div class="bimo3d__group" data-group="corpo">
             <p class="bimo3d__label">Corpo <span class="bimo3d__value">Bianco</span></p>
             <div class="bimo3d__swatches">
-              <button class="bimo3d__swatch" type="button" data-color="#b4b6b3" data-name="Grigio opaco" aria-label="Corpo grigio opaco" style="--c:#b4b6b3"></button>
+              <button class="bimo3d__swatch" type="button" data-color="#55575a" data-name="Grigio topo" aria-label="Corpo grigio topo" style="--c:#55575a"></button>
               <button class="bimo3d__swatch is-selected" type="button" data-color="#f2f1ec" data-name="Bianco" aria-label="Corpo bianco" style="--c:#f2f1ec"></button>
               <button class="bimo3d__swatch" type="button" data-color="#ff5100" data-name="Arancione" aria-label="Corpo arancione" style="--c:#ff5100"></button>
               <button class="bimo3d__swatch" type="button" data-color="#1c1c1c" data-name="Nero" aria-label="Corpo nero" style="--c:#1c1c1c"></button>
@@ -232,22 +232,20 @@
           </div>
 
           <div class="bimo3d__group" data-group="cover">
-            <p class="bimo3d__label">Cover <span class="bimo3d__value">Grigio opaco</span></p>
+            <p class="bimo3d__label">Cover <span class="bimo3d__value">Grigio topo</span></p>
             <div class="bimo3d__swatches">
-              <button class="bimo3d__swatch is-selected" type="button" data-color="#b4b6b3" data-name="Grigio opaco" aria-label="Cover grigio opaco" style="--c:#b4b6b3"></button>
+              <button class="bimo3d__swatch is-selected" type="button" data-color="#55575a" data-name="Grigio topo" aria-label="Cover grigio topo" style="--c:#55575a"></button>
               <button class="bimo3d__swatch" type="button" data-color="#f2f1ec" data-name="Bianco" aria-label="Cover bianco" style="--c:#f2f1ec"></button>
               <button class="bimo3d__swatch" type="button" data-color="#ff5100" data-name="Arancione" aria-label="Cover arancione" style="--c:#ff5100"></button>
               <button class="bimo3d__swatch" type="button" data-color="#c9ccd0" data-name="Alluminio" data-metal="1" aria-label="Cover alluminio" style="--c:linear-gradient(135deg,#e4e6e8,#a3a6aa 45%,#cfd1d3 60%,#8c8f93)"></button>
             </div>
           </div>
 
-          <div class="bimo3d__group" data-group="vista">
-            <p class="bimo3d__label">Vista <span class="bimo3d__value">Libera</span></p>
-            <div class="bimo3d__buttons">
-              <button class="bimo3d__btn is-selected" type="button" data-view="libera" data-name="Libera">Libera</button>
-              <button class="bimo3d__btn" type="button" data-view="fronte" data-name="Fronte">Fronte</button>
-              <button class="bimo3d__btn" type="button" data-view="lato" data-name="Lato">Lato</button>
-              <button class="bimo3d__btn" type="button" data-view="retro" data-name="Retro">Retro</button>
+          <div class="bimo3d__group" data-group="accessori">
+            <p class="bimo3d__label">Accessori <span class="bimo3d__value">Arancione</span></p>
+            <div class="bimo3d__swatches">
+              <button class="bimo3d__swatch is-selected" type="button" data-color="#ff5100" data-name="Arancione" aria-label="Accessori arancioni" style="--c:#ff5100"></button>
+              <button class="bimo3d__swatch" type="button" data-color="#002fa7" data-name="Blu Klein" aria-label="Accessori blu Klein" style="--c:#002fa7"></button>
             </div>
           </div>
 
@@ -375,7 +373,7 @@
         "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
     } }
   </script>
-  <script src="js/bimo3d.js?v=30" defer></script>
-  <script src="js/menu.js?v=30"></script>
+  <script src="js/bimo3d.js?v=32" defer></script>
+  <script src="js/menu.js?v=32"></script>
 </body>
 </html>

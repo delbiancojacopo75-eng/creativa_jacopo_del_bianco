@@ -1,7 +1,7 @@
 // bimo3d.js – il visore 3D di BIMO (Three.js)
 // Script normale (non "module"): Three.js arriva con import() dall'importmap,
 // così il visore funziona anche aprendo index.html con doppio clic.
-// Il modello è grande e fluttua; si trascina per girarlo, si cambia colore, vista e montaggio. Parte solo quando la sezione si avvicina allo schermo
+// Il modello è grande e fluttua; si trascina per girarlo in ogni direzione, si cambiano colori e montaggio. Parte solo quando la sezione si avvicina allo schermo
 // e si ferma quando esce, così il resto del sito resta leggero.
 //
 // MODELLO: models/bimo.glb (compresso con meshopt, da 11,7 MB a circa 0,6 MB).
@@ -33,8 +33,8 @@ const EXPLODE = {
   'Antenna':     [0, 0.022, 0],
   'Puntale':     [0, 0.036, 0],
   'Rotella':     [0.03, 0, 0],
-  'Ghiera':      [0, -0.012, -0.045],
-  'Vite M3x12':  [0, -0.012, -0.07]
+  'Ghiera':      [0, 0, -0.045],
+  'Vite M3x12':  [0, 0, -0.07]
 };
 
 const viewer = document.getElementById('bimo-viewer');
@@ -55,7 +55,6 @@ if (viewer) {
 
 async function init() {
   const THREE = await import('three');
-  const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
   const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
   const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
   const { RoundedBoxGeometry } = await import('three/addons/geometries/RoundedBoxGeometry.js');
@@ -88,6 +87,7 @@ async function init() {
   // corpo e cover prendono un materiale loro (fisico, per la finitura lucida)
   const bodyMats = [];
   const coverMats = [];
+  const accMats = [];      // accessori: puntale, rotella, ghiera
   const parts = [];        // per l'esploso: { obj, from, to }
   let model;
   const own = (mesh, list) => {
@@ -110,6 +110,7 @@ async function init() {
       const name = o.name.replace(/_/g, ' ');
       if (o.isMesh && name === 'Corpo') own(o, bodyMats);
       if (o.isMesh && name === 'Cover retro') own(o, coverMats);
+      if (o.isMesh && ['Puntale', 'Rotella', 'Ghiera'].includes(name)) own(o, accMats);
       if (EXPLODE[name]) {
         // calcolo dove deve arrivare la parte, nelle coordinate del suo genitore
         const start = o.getWorldPosition(new THREE.Vector3());
@@ -132,50 +133,84 @@ async function init() {
   holder.scale.setScalar(HEIGHT / Math.max(size.x, size.y, size.z));
   floater.add(holder);
 
-  // 5. controlli: si può solo girare attorno a BIMO (niente zoom, la rotella fa scorrere la pagina)
-  const START = new THREE.Vector3(2.4, 0.2, 4.0);
-  const FIT = 0.5;   // margine per la parte più vicina alla camera
-  camera.position.copy(START);
-  const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-  controls.enablePan = false;
-  // si gira attorno a BIMO ma non da sotto né da sopra a picco
-  controls.minPolarAngle = THREE.MathUtils.degToRad(75);
-  controls.maxPolarAngle = THREE.MathUtils.degToRad(100);
-  // su telefono lo scorrimento verticale resta alla pagina, il trascinamento orizzontale gira BIMO
-  renderer.domElement.style.touchAction = 'pan-y';
+  // "spin" porta la rotazione data dall'utente: BIMO gira su se stesso in ogni direzione
+  const spin = new THREE.Group();
+  floater.remove(holder);
+  spin.add(holder);
+  floater.add(spin);
 
-  // INQUADRATURA FISSA: la camera sta alla distanza a cui BIMO riempie quasi tutta
-  // l'altezza del riquadro (fluttuare compreso), da qualunque lato lo giri.
+  // 5. camera ferma davanti; si gira BIMO, non la camera (niente zoom, la rotella fa scorrere la pagina)
   const FLOAT = 0.08;   // quanto sale e scende fluttuando
-  function frameFor(exploded) {
+  const MARGIN = 1.02;  // un filo d'aria attorno
+
+  // INQUADRATURA "A PROVA DI GIRO": misuro la punta più lontana dal centro di rotazione
+  // (raggio della sfera che contiene BIMO). Se la sfera sta nel riquadro, BIMO ci sta
+  // in qualunque posizione lo giri, chiuso o esploso.
+  function radiusFor(exploded) {
     const now = parts.map(p => p.obj.position.clone());
     parts.forEach(p => p.obj.position.copy(exploded ? p.to : p.from));
-    const keepPos = floater.position.clone(), keepRot = floater.rotation.clone();
-    floater.position.set(0, 0, 0);
-    floater.rotation.set(0, 0, 0);
+    const keepF = floater.matrix.clone(), keepFP = floater.position.clone(), keepFR = floater.rotation.clone();
+    const keepS = spin.quaternion.clone();
+    floater.position.set(0, 0, 0); floater.rotation.set(0, 0, 0); spin.quaternion.identity();
     floater.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(holder);
+    let r = 0;
+    const v = new THREE.Vector3();
+    holder.traverse(o => {
+      if (!o.isMesh || !o.visible) return;
+      const pos = o.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+        r = Math.max(r, v.length());
+      }
+    });
     parts.forEach((p, i) => p.obj.position.copy(now[i]));
-    floater.position.copy(keepPos);
-    floater.rotation.copy(keepRot);
-    const size = box.getSize(new THREE.Vector3());
-    const target = box.getCenter(new THREE.Vector3());
-    const h = size.y / 2 + FLOAT + 0.03;                      // alto + fluttuare
-    const r = Math.hypot(size.x / 2, size.z / 2);             // ingombro mentre gira
+    floater.position.copy(keepFP); floater.rotation.copy(keepFR); spin.quaternion.copy(keepS);
+    floater.updateMatrixWorld(true);
+    return r;
+  }
+  const radius = [radiusFor(false), radiusFor(true)];
+  function distFor(exploded) {
+    const r = radius[exploded ? 1 : 0] * MARGIN;
     const vHalf = THREE.MathUtils.degToRad(camera.fov) / 2;
     const hHalf = Math.atan(Math.tan(vHalf) * camera.aspect);
-    const minD = Math.max(h / Math.tan(vHalf), r / Math.tan(hHalf)) + r * FIT;
-    return { target, minD };
+    return Math.max((r + FLOAT) / Math.sin(vHalf), r / Math.sin(hHalf));
   }
+  camera.position.set(0, 0, distFor(false));
+  camera.lookAt(0, 0, 0);
 
-  const first = frameFor(false);
-  controls.target.copy(first.target);
-  controls.enableZoom = false;
-  camera.position.copy(START).normalize().multiplyScalar(first.minD).add(first.target);
+  // posizione di partenza: tre quarti, un po' dall'alto
+  const START = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12, -0.55, 0));
+  spin.quaternion.copy(START);
+
+  // TRASCINAMENTO: muovi il mouse (o il dito) e BIMO gira in quella direzione, senza limiti.
+  // Lasciato andare, continua un attimo per inerzia.
+  const canvas = renderer.domElement;
+  canvas.style.touchAction = 'none';
+  const SPEED = 0.008;
+  let drag = null, velX = 0, velY = 0;
+  const axisY = new THREE.Vector3(0, 1, 0), axisX = new THREE.Vector3(1, 0, 0), q = new THREE.Quaternion();
+  function turn(dx, dy) {
+    q.setFromAxisAngle(axisY, dx * SPEED); spin.quaternion.premultiply(q);
+    q.setFromAxisAngle(axisX, dy * SPEED); spin.quaternion.premultiply(q);
+  }
+  canvas.addEventListener('pointerdown', e => {
+    drag = { x: e.clientX, y: e.clientY };
+    velX = velY = 0;
+    canvas.setPointerCapture(e.pointerId);
+    viewer.classList.add('is-dragging');
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.x = e.clientX; drag.y = e.clientY;
+    turn(dx, dy);
+    velX = dx; velY = dy;
+  });
+  const release = () => { drag = null; viewer.classList.remove('is-dragging'); };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
 
   // 6. scelte del pannello
-  let view = 'libera';
 
   // finitura sempre opaca; l'Alluminio (solo cover) è metallo satinato
   function paint(mats, isMetal) {
@@ -189,9 +224,11 @@ async function init() {
   }
   const setColor = (mats, hex) => mats.forEach(m => m.color.set(hex));
   setColor(bodyMats, '#f2f1ec');
-  setColor(coverMats, '#b4b6b3');
+  setColor(coverMats, '#55575a');
   paint(bodyMats, false);
   paint(coverMats, false);
+  setColor(accMats, '#ff5100');
+  paint(accMats, false);
 
   const panel = document.querySelector('.bimo3d__panel');
   const select = (btn) => {
@@ -202,50 +239,17 @@ async function init() {
 
   panel.querySelectorAll('[data-color]').forEach(btn => btn.addEventListener('click', () => {
     select(btn);
-    const mats = btn.closest('.bimo3d__group').dataset.group === 'cover' ? coverMats : bodyMats;
+    const mats = { corpo: bodyMats, cover: coverMats, accessori: accMats }[btn.closest('.bimo3d__group').dataset.group];
     setColor(mats, btn.dataset.color);
     paint(mats, btn.dataset.metal === '1');
   }));
-  // esploso: le parti scivolano lungo i loro assi; la camera si allontana un po' per farle stare
-  let explode = 0, explodeTarget = 0;
+  // esploso: le parti scivolano lungo i loro assi; la camera si allontana quanto serve
+  let explode = 0, explodeTarget = 0, zoomFly = null;
   panel.querySelectorAll('[data-explode]').forEach(btn => btn.addEventListener('click', () => {
     select(btn);
     explodeTarget = btn.dataset.explode === '1' ? 1 : 0;
-    // inquadro tutto il pezzo nella posizione finale e aggiorno lo zoom massimo
-    const f = frameFor(explodeTarget);
-    const newTarget = f.target;
-    const d = f.minD;
-    const dir = camera.position.clone().sub(controls.target).normalize();
-    fly = { from: camera.position.clone(), to: dir.multiplyScalar(d).add(newTarget),
-            fromTarget: controls.target.clone(), toTarget: newTarget, fromRot: floater.rotation.y, toRot: floater.rotation.y, t: 0 };
+    zoomFly = { from: camera.position.z, to: distFor(explodeTarget === 1), t: 0 };
   }));
-
-  // viste: la camera scivola nella posizione scelta
-  const dist = () => camera.position.distanceTo(controls.target);
-  const VIEWS = {
-    fronte: d => new THREE.Vector3(0, 0.15, d),
-    lato:   d => new THREE.Vector3(d, 0.15, 0),
-    retro:  d => new THREE.Vector3(0, 0.15, -d),
-    libera: d => START.clone().normalize().multiplyScalar(d)
-  };
-  let fly = null;
-  panel.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => {
-    select(btn);
-    view = btn.dataset.view;
-    const to = VIEWS[view](dist()).add(controls.target);
-    // nelle viste fisse il pezzo torna dritto, così fronte è davvero il fronte
-    fly = { from: camera.position.clone(), to, fromRot: floater.rotation.y,
-            toRot: view === 'libera' ? floater.rotation.y : Math.round(floater.rotation.y / (Math.PI * 2)) * Math.PI * 2,
-            t: 0 };
-  }));
-  // se l'utente trascina, la vista torna "Libera"
-  controls.addEventListener('start', () => {
-    fly = null;
-    if (view !== 'libera') {
-      view = 'libera';
-      select(panel.querySelector('[data-view="libera"]'));
-    }
-  });
 
   // 7. animazione: fluttua sempre; gira solo quando lo trascini
   const clock = new THREE.Clock();
@@ -267,15 +271,18 @@ async function init() {
       const e = explode * explode * (3 - 2 * explode);   // partenza e arrivo morbidi
       parts.forEach(p => p.obj.position.lerpVectors(p.from, p.to, e));
     }
-    if (fly) {
-      fly.t = Math.min(1, fly.t + dt / 0.9);
-      const e = 1 - Math.pow(1 - fly.t, 3);
-      camera.position.lerpVectors(fly.from, fly.to, e);
-      if (fly.toTarget) controls.target.lerpVectors(fly.fromTarget, fly.toTarget, e);
-      floater.rotation.y = fly.fromRot + (fly.toRot - fly.fromRot) * e;
-      if (fly.t >= 1) fly = null;
+    if (!drag && (Math.abs(velX) > 0.05 || Math.abs(velY) > 0.05)) {   // inerzia
+      turn(velX, velY);
+      const k = Math.pow(0.9, dt * 60);
+      velX *= k; velY *= k;
     }
-    controls.update();
+    if (zoomFly) {
+      zoomFly.t = Math.min(1, zoomFly.t + dt / 0.9);
+      const e = 1 - Math.pow(1 - zoomFly.t, 3);
+      // allontano subito (prima che le parti si aprano), avvicino con calma
+      camera.position.z = zoomFly.from + (zoomFly.to - zoomFly.from) * (zoomFly.to > zoomFly.from ? Math.min(1, e * 1.6) : e);
+      if (zoomFly.t >= 1) zoomFly = null;
+    }
     renderer.render(scene, camera);
   }
 
@@ -291,12 +298,8 @@ async function init() {
     camera.updateProjectionMatrix();
     renderer.setSize(viewer.clientWidth, viewer.clientHeight);
     // la distanza si adatta al nuovo riquadro, così BIMO resta grande e intero
-    if (!fly) {
-      const f = frameFor(explodeTarget === 1);
-      const dir = camera.position.clone().sub(controls.target).normalize();
-      controls.target.copy(f.target);
-      camera.position.copy(dir.multiplyScalar(f.minD).add(f.target));
-    }
+    zoomFly = null;
+    camera.position.z = distFor(explodeTarget === 1);
   };
   // il visore cambia misura con la finestra e quando l'header entra o esce
   new ResizeObserver(resize).observe(viewer);

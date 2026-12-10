@@ -275,7 +275,7 @@ async function init() {
   // i due modelli pronti; poi ogni parte si può cambiare a piacere
   const PRESETS = {
     x: { corpo: '#f2f1ec', cover: '#55575a', antenna: '#55575a', accessori: '#ff5100' },   // BIMO X
-    y: { corpo: '#1c1c1c', cover: '#55575a', antenna: '#1c1c1c', accessori: '#ee98ad' }    // BIMO Y
+    y: { corpo: '#1c1c1c', cover: '#f2f1ec', antenna: '#1c1c1c', accessori: '#18c3ba' }    // BIMO Y
   };
 
   const panel = document.querySelector('.bimo3d__panel');

@@ -206,14 +206,16 @@ main, .footer { width: 100%; }
   padding: 100px var(--side) 120px;
 }
 .bimo3d__viewer {
-  position: relative; aspect-ratio: 5 / 4; background: var(--white); overflow: hidden;
-  cursor: grab; touch-action: pan-y;
+  /* alto quanto lo schermo: BIMO, alto e stretto, può diventare grande senza essere tagliato */
   position: sticky; top: 24px; align-self: start;   /* resta a schermo mentre usi il pannello */
-  transition: top .4s cubic-bezier(.2,.7,.2,1);
+  height: clamp(560px, calc(100svh - 48px), 1000px);
+  background: var(--white); overflow: hidden;
+  cursor: grab; touch-action: pan-y;
+  transition: top .4s cubic-bezier(.2,.7,.2,1), height .4s cubic-bezier(.2,.7,.2,1);
 }
 .bimo3d__viewer:active { cursor: grabbing; }
 /* quando l'header rientra, il visore scende sotto di lui */
-body:has(.header:not(.is-hidden)) .bimo3d__viewer { top: calc(113px + 24px); }
+body:has(.header:not(.is-hidden)) .bimo3d__viewer { top: calc(113px + 24px); height: clamp(480px, calc(100svh - 161px), 1000px); }
 .bimo3d__viewer canvas { display: block; width: 100%; height: 100%; }
 .bimo3d__loading {
   position: absolute; inset: 0; display: grid; place-items: center;
@@ -467,7 +469,7 @@ body.has-lightbox { overflow: hidden; }
 @media (max-width: 900px) {
   /* scala smartphone (breakpoint XS): body 18/26, sottotitoli 16/22, small 14/18, H2 26/30 */
   .bimo3d { grid-template-columns: 1fr; gap: 32px; padding: 56px 0 72px; }
-  .bimo3d__viewer, body:has(.header:not(.is-hidden)) .bimo3d__viewer { aspect-ratio: 1 / 1; position: relative; top: auto; }
+  .bimo3d__viewer, body:has(.header:not(.is-hidden)) .bimo3d__viewer { height: auto; aspect-ratio: 4 / 5; position: relative; top: auto; }
   .bimo3d__panel { padding: 0 var(--side); }
   .bimo3d__title { font-size: 26px; line-height: 30px; }
   .lightbox__box { padding: 48px 20px 32px; }

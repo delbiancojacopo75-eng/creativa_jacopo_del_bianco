@@ -366,7 +366,8 @@ async function init() {
     controls.minDistance = f.minD;
     controls.maxDistance = f.minD * 2.2;
   };
-  window.addEventListener('resize', resize);
+  // il visore cambia misura con la finestra e quando l'header entra o esce
+  new ResizeObserver(resize).observe(viewer);
 
   viewer.classList.add('is-ready');
   frame();

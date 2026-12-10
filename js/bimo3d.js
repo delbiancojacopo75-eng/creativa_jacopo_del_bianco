@@ -28,13 +28,17 @@ function localModel() {
 }
 // spostamento di ogni parte nell'esploso, in metri (il pezzo è alto 16 cm)
 const EXPLODE = {
+  // il corpo va avanti, la cover indietro: l'Apple Watch resta in mezzo, fra i due
+  'Corpo':       [0, 0, 0.035],
   'Cover retro': [0, 0, -0.035],
-  'Orologio':    [0, 0, 0.04],
-  'Antenna':     [0, 0.022, 0],
-  'Puntale':     [0, 0.036, 0],
-  'Rotella':     [0.03, 0, 0],
-  'Ghiera':      [0, 0, -0.045],
-  'Vite M3x12':  [0, 0, -0.07]
+  'Orologio':    [0, 0, 0],
+  // antenna, puntale e rotella sono montati sul corpo: vanno avanti con lui
+  'Antenna':     [0, 0.022, 0.035],
+  'Puntale':     [0, 0.036, 0.035],
+  'Rotella':     [0.03, 0, 0.035],
+  // ghiera e vite stanno dietro la cover: escono lungo il loro foro
+  'Ghiera':      [0, 0, -0.06],
+  'Vite M3x12':  [0, 0, -0.085]
 };
 
 const viewer = document.getElementById('bimo-viewer');
@@ -177,32 +181,27 @@ async function init() {
   // posizione di partenza: in piedi, di tre quarti
   spin.quaternion.setFromEuler(new THREE.Euler(0, -0.55, 0));
 
-  // TRASCINAMENTO 3D ("arcball"): il punto che afferri resta sotto il mouse.
-  // Prendi il piede e lo alzi → BIMO si ribalta seguendo la mano; vai veloce → gira veloce.
-  // Quando lasci, continua il lancio, rallenta morbido e resta in quella posizione,
-  // sempre fluttuando e girando piano attorno all'asse verticale.
+  // TRASCINAMENTO: destra/sinistra → BIMO gira su se stesso (asse verticale), da qualunque
+  // punto lo prendi; su/giù → si ribalta in avanti o indietro (asse orizzontale dello schermo).
+  // Il mouse muove una posizione "obiettivo"; BIMO la insegue morbido, così il movimento è fluido.
+  // Quando lasci, continua il lancio, rallenta e resta lì, fluttuando e girando piano.
   const canvas = renderer.domElement;
   canvas.style.touchAction = 'none';
+  const PX = 0.009;                          // radianti per pixel di trascinamento
   const IDLE = 0.25;                         // giro lento da solo (radianti al secondo)
-  const UP = new THREE.Vector3(0, 1, 0);
+  const UP = new THREE.Vector3(0, 1, 0), RIGHT = new THREE.Vector3(1, 0, 0);
   const q = new THREE.Quaternion();
-  const spinVel = new THREE.Vector3();       // velocità del lancio: asse × radianti al secondo
+  const goal = spin.quaternion.clone();      // dove BIMO sta andando
+  let velY = 0, velX = 0;                    // velocità del lancio (rad/s) attorno a verticale e orizzontale
   let drag = null, idleK = 1;                // idleK: quanto pesa il giro lento (0 → 1 dopo il lancio)
 
-  // punto sulla sfera virtuale sotto il puntatore (fuori dalla sfera scivola sul bordo)
-  function onBall(e) {
-    const r = canvas.getBoundingClientRect();
-    const R = Math.min(r.width, r.height) * 0.5;
-    const x = (e.clientX - r.left - r.width / 2) / R;
-    const y = -(e.clientY - r.top - r.height / 2) / R;
-    const d2 = x * x + y * y;
-    // dentro: sfera; fuori: iperbole (passaggio continuo, niente scatti ai bordi)
-    const z = d2 <= 0.5 ? Math.sqrt(1 - d2) : 0.5 / Math.sqrt(d2);
-    return new THREE.Vector3(x, y, z).normalize();
+  function turn(ay, ax) {
+    if (ay) { q.setFromAxisAngle(UP, ay); goal.premultiply(q); }
+    if (ax) { q.setFromAxisAngle(RIGHT, ax); goal.premultiply(q); }
   }
   canvas.addEventListener('pointerdown', e => {
-    drag = { p: onBall(e), t: performance.now() };
-    spinVel.set(0, 0, 0);
+    drag = { x: e.clientX, y: e.clientY, t: performance.now(), vy: 0, vx: 0 };
+    velY = velX = 0;
     idleK = 0;
     canvas.setPointerCapture(e.pointerId);
     viewer.classList.add('is-dragging');
@@ -210,21 +209,18 @@ async function init() {
   canvas.addEventListener('pointermove', e => {
     if (!drag) return;
     const now = performance.now();
-    const p = onBall(e);
-    q.setFromUnitVectors(drag.p, p);
-    spin.quaternion.premultiply(q);
-    // velocità del gesto (ammorbidita) per l'inerzia
-    const angle = drag.p.angleTo(p);
-    if (angle > 1e-5) {
-      const axis = new THREE.Vector3().crossVectors(drag.p, p).normalize();
-      const dt = Math.max(8, now - drag.t) / 1000;
-      spinVel.multiplyScalar(0.5).addScaledVector(axis, (angle / dt) * 0.5);
-    }
-    drag.p = p; drag.t = now;
+    const ay = (e.clientX - drag.x) * PX, ax = (e.clientY - drag.y) * PX;
+    turn(ay, ax);
+    const dt = Math.max(8, now - drag.t) / 1000;
+    drag.vy = drag.vy * 0.5 + (ay / dt) * 0.5;   // velocità del gesto, ammorbidita
+    drag.vx = drag.vx * 0.5 + (ax / dt) * 0.5;
+    drag.x = e.clientX; drag.y = e.clientY; drag.t = now;
   });
   const release = () => {
     if (!drag) return;
-    if (performance.now() - drag.t > 80) spinVel.set(0, 0, 0);   // mouse fermo prima di lasciare: niente lancio
+    const still = performance.now() - drag.t > 80;   // mouse fermo prima di lasciare: niente lancio
+    velY = still ? 0 : drag.vy;
+    velX = still ? 0 : drag.vx;
     drag = null;
     viewer.classList.remove('is-dragging');
   };
@@ -294,17 +290,17 @@ async function init() {
     }
     if (!drag && !reduceMotion) {
       // il lancio continua e si spegne morbido
-      const w = spinVel.length();
-      if (w > 1e-4) {
-        q.setFromAxisAngle(spinVel.clone().divideScalar(w), w * dt);
-        spin.quaternion.premultiply(q);
-        spinVel.multiplyScalar(Math.pow(0.06, dt));
+      if (Math.abs(velY) + Math.abs(velX) > 1e-3) {
+        turn(velY * dt, velX * dt);
+        const k = Math.pow(0.08, dt);
+        velY *= k; velX *= k;
       }
       // intanto riprende piano il giro lento attorno all'asse verticale
       idleK = Math.min(1, idleK + dt * 0.6);
-      q.setFromAxisAngle(UP, IDLE * idleK * idleK * dt);
-      spin.quaternion.premultiply(q);
+      turn(IDLE * idleK * idleK * dt, 0);
     }
+    // BIMO insegue l'obiettivo: morbido ma senza ritardo fastidioso
+    spin.quaternion.slerp(goal, 1 - Math.pow(0.0005, dt));
     if (zoomFly) {
       zoomFly.t = Math.min(1, zoomFly.t + dt / 0.9);
       const e = 1 - Math.pow(1 - zoomFly.t, 3);

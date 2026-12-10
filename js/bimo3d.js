@@ -92,6 +92,7 @@ async function init() {
   const bodyMats = [];
   const coverMats = [];
   const accMats = [];      // accessori: puntale, rotella, ghiera
+  const antennaMats = [];  // asta dell'antenna
   const parts = [];        // per l'esploso: { obj, from, to }
   let model;
   const own = (mesh, list) => {
@@ -115,6 +116,7 @@ async function init() {
       if (o.isMesh && name === 'Corpo') own(o, bodyMats);
       if (o.isMesh && name === 'Cover retro') own(o, coverMats);
       if (o.isMesh && ['Puntale', 'Rotella', 'Ghiera'].includes(name)) own(o, accMats);
+      if (o.isMesh && name === 'Antenna') own(o, antennaMats);
       if (EXPLODE[name]) {
         // calcolo dove deve arrivare la parte, nelle coordinate del suo genitore
         const start = o.getWorldPosition(new THREE.Vector3());
@@ -229,23 +231,27 @@ async function init() {
 
   // 6. scelte del pannello
 
-  // finitura sempre opaca; l'Alluminio (solo cover) è metallo satinato
-  function paint(mats, isMetal) {
+  // finitura sempre opaca
+  function paint(mats) {
     mats.forEach(m => {
-      m.metalness = isMetal ? 1 : 0;
-      m.envMapIntensity = isMetal ? 1 : 0.55;
-      m.roughness = isMetal ? 0.35 : 0.72;
+      m.metalness = 0;
+      m.envMapIntensity = 0.55;
+      m.roughness = 0.72;
       m.clearcoat = 0;
       m.needsUpdate = true;
     });
   }
-  const setColor = (mats, hex) => mats.forEach(m => m.color.set(hex));
-  setColor(bodyMats, '#f2f1ec');
-  setColor(coverMats, '#55575a');
-  paint(bodyMats, false);
-  paint(coverMats, false);
-  setColor(accMats, '#ff5100');
-  paint(accMats, false);
+  const MATS = { corpo: bodyMats, cover: coverMats, antenna: antennaMats, accessori: accMats };
+  Object.values(MATS).forEach(paint);
+  // alcuni colori nel 3D escono più chiari per la luce: li scurisco un po' così somigliano al campione
+  const RENDER = { '#18c3ba': '#009a92' };
+  const setColor = (key, hex) => MATS[key].forEach(m => m.color.set(RENDER[hex] || hex));
+
+  // i due modelli pronti; poi ogni parte si può cambiare a piacere
+  const PRESETS = {
+    x: { corpo: '#f2f1ec', cover: '#55575a', antenna: '#55575a', accessori: '#ff5100' },   // BIMO X
+    y: { corpo: '#1c1c1c', cover: '#18c3ba', antenna: '#1c1c1c', accessori: '#f2f1ec' }    // BIMO Y
+  };
 
   const panel = document.querySelector('.bimo3d__panel');
   const select = (btn) => {
@@ -253,12 +259,32 @@ async function init() {
     group.querySelectorAll('button').forEach(b => b.classList.toggle('is-selected', b === btn));
     group.querySelector('.bimo3d__value').textContent = btn.dataset.name;
   };
+  const groupOf = key => panel.querySelector(`[data-group="${key}"]`);
 
+  // il campo "Modello" dice BIMO X / BIMO Y se i colori coincidono, altrimenti "Personalizzato"
+  function updateModel() {
+    const now = {};
+    Object.keys(MATS).forEach(k => { now[k] = groupOf(k).querySelector('.is-selected').dataset.color; });
+    const match = Object.keys(PRESETS).find(id => Object.keys(MATS).every(k => PRESETS[id][k] === now[k]));
+    const g = groupOf('modello');
+    g.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('is-selected', b.dataset.preset === match));
+    g.querySelector('.bimo3d__value').textContent = match ? `BIMO ${match.toUpperCase()}` : 'Personalizzato';
+  }
+
+  function applyPreset(id) {
+    Object.entries(PRESETS[id]).forEach(([k, hex]) => {
+      setColor(k, hex);
+      select(groupOf(k).querySelector(`[data-color="${hex}"]`));
+    });
+    updateModel();
+  }
+  applyPreset('x');
+
+  panel.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => applyPreset(btn.dataset.preset)));
   panel.querySelectorAll('[data-color]').forEach(btn => btn.addEventListener('click', () => {
     select(btn);
-    const mats = { corpo: bodyMats, cover: coverMats, accessori: accMats }[btn.closest('.bimo3d__group').dataset.group];
-    setColor(mats, btn.dataset.color);
-    paint(mats, btn.dataset.metal === '1');
+    setColor(btn.closest('.bimo3d__group').dataset.group, btn.dataset.color);
+    updateModel();
   }));
   // esploso: le parti scivolano lungo i loro assi; la camera si allontana quanto serve
   let explode = 0, explodeTarget = 0, zoomFly = null;

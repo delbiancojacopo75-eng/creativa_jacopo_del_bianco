@@ -3,12 +3,16 @@
 // vista e visualizzazione. Parte solo quando la sezione si avvicina allo schermo
 // e si ferma quando esce, così il resto del sito resta leggero.
 //
-// MODELLO: metti il file in models/bimo.glb. Finché non c'è, il visore mostra
-// un segnaposto semplice (guscio + schermo + rotella) costruito qui sotto.
-// Nel .glb il materiale del guscio va chiamato "scocca": è l'unico che cambia colore.
+// MODELLO: models/bimo.glb (compresso con meshopt, da 11,7 MB a circa 0,6 MB).
+// Le parti si riconoscono dal nome dell'oggetto in Blender:
+//  - guscio  = "Corpo" e "Cover retro"        → gruppo Colore
+//  - dettagli = "Ghiera", "Rotella", "Puntale" → gruppo Dettagli
+// L'Apple Watch e la vite restano sempre uguali.
+// Se il file manca, il visore mostra un segnaposto semplice costruito qui sotto.
 
 const MODEL_URL = 'models/bimo.glb';
-const BODY_MATERIAL = /scocca|body|guscio/i;
+const SHELL_PARTS = ['Corpo', 'Cover retro'];
+const DETAIL_PARTS = ['Ghiera', 'Rotella', 'Puntale'];
 
 const viewer = document.getElementById('bimo-viewer');
 
@@ -32,6 +36,7 @@ async function init() {
   const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
   const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
   const { RoundedBoxGeometry } = await import('three/addons/geometries/RoundedBoxGeometry.js');
+  const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -57,28 +62,31 @@ async function init() {
   const floater = new THREE.Group();
   scene.add(floater);
 
-  const bodyMaterials = [];
+  // ogni parte che cambia colore prende un materiale suo (fisico, per la finitura lucida)
+  const shellMats = [];    // guscio: il primo è il Corpo, il secondo la Cover retro (un filo più scura)
+  const detailMats = [];
   let model;
+  const own = (mesh, list) => {
+    const old = mesh.material;
+    const m = new THREE.MeshPhysicalMaterial({ color: old.color ? old.color.clone() : 0xffffff });
+    m.userData.shade = /cover/i.test(mesh.name) ? 0.9 : 1;
+    mesh.material = m;
+    list.push(m);
+  };
   try {
-    const gltf = await new GLTFLoader().loadAsync(MODEL_URL);
+    const loader = new GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await loader.loadAsync(MODEL_URL);
     model = gltf.scene;
     model.traverse(o => {
       if (!o.isMesh) return;
-      const mats = Array.isArray(o.material) ? o.material : [o.material];
-      mats.forEach(m => { if (BODY_MATERIAL.test(m.name) && !bodyMaterials.includes(m)) bodyMaterials.push(m); });
+      // Three.js trasforma gli spazi dei nomi in "_" ("Cover retro" → "Cover_retro")
+      const name = o.name.replace(/_/g, ' ');
+      if (SHELL_PARTS.includes(name)) own(o, shellMats);
+      else if (DETAIL_PARTS.includes(name)) own(o, detailMats);
     });
-    // se nessun materiale si chiama "scocca", coloro quello della mesh più grande
-    if (!bodyMaterials.length) {
-      let biggest = null, size = 0;
-      model.traverse(o => {
-        if (!o.isMesh) return;
-        const s = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()).length();
-        if (s > size) { size = s; biggest = o; }
-      });
-      if (biggest) bodyMaterials.push(Array.isArray(biggest.material) ? biggest.material[0] : biggest.material);
-    }
   } catch (e) {
-    model = buildPlaceholder(THREE, RoundedBoxGeometry, bodyMaterials);
+    model = buildPlaceholder(THREE, RoundedBoxGeometry, shellMats);
   }
 
   // porto il modello al centro e a una grandezza standard (alto circa 2)
@@ -88,20 +96,9 @@ async function init() {
   model.position.sub(center);
   const holder = new THREE.Group();
   holder.add(model);
-  holder.scale.setScalar(2 / Math.max(size.x, size.y, size.z));
+  const HEIGHT = 2.5;   // il pezzo, alto e stretto, occupa bene il visore
+  holder.scale.setScalar(HEIGHT / Math.max(size.x, size.y, size.z));
   floater.add(holder);
-
-  // i materiali del guscio diventano "fisici", così la finitura lucida ha la vernice trasparente sopra
-  bodyMaterials.forEach((m, i) => {
-    if (m.isMeshPhysicalMaterial) return;
-    const p = new THREE.MeshPhysicalMaterial({ map: m.map || null, normalMap: m.normalMap || null, name: m.name });
-    holder.traverse(o => {
-      if (!o.isMesh) return;
-      if (o.material === m) o.material = p;
-      else if (Array.isArray(o.material)) o.material = o.material.map(x => (x === m ? p : x));
-    });
-    bodyMaterials[i] = p;
-  });
 
   // ombra morbida sotto il pezzo (si allarga e schiarisce quando sale)
   const shadowTex = (() => {
@@ -120,7 +117,7 @@ async function init() {
     new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })
   );
   shadow.rotation.x = -Math.PI / 2;
-  shadow.position.y = -1.35;
+  shadow.position.y = -HEIGHT / 2 - 0.22;
   scene.add(shadow);
 
   // 4. "Linee": contorni del modello al posto delle superfici
@@ -143,26 +140,29 @@ async function init() {
   renderer.domElement.style.touchAction = 'pan-y';
 
   // 6. scelte del pannello
-  let metal = false;
+  let shellMetal = false, detailMetal = false;
   let finish = 'opaca';
   let view = 'libera';
 
-  function updateMaterial() {
-    bodyMaterials.forEach(m => {
-      m.metalness = metal ? 1 : 0;
-      m.envMapIntensity = metal ? 1 : 0.5;
+  function paint(mats, isMetal) {
+    mats.forEach(m => {
+      m.metalness = isMetal ? 1 : 0;
+      m.envMapIntensity = isMetal ? 1 : 0.55;
       if (finish === 'lucida') {
-        m.roughness = metal ? 0.1 : 0.2;
+        m.roughness = isMetal ? 0.1 : 0.18;
         m.clearcoat = 1;
         m.clearcoatRoughness = 0.04;
       } else {
-        m.roughness = metal ? 0.38 : 0.75;
+        m.roughness = isMetal ? 0.38 : 0.72;
         m.clearcoat = 0;
       }
       m.needsUpdate = true;
     });
   }
-  bodyMaterials.forEach(m => m.color.set('#ff5100'));
+  const setColor = (mats, hex) => mats.forEach(m => m.color.set(hex).multiplyScalar(m.userData.shade || 1));
+  function updateMaterial() { paint(shellMats, shellMetal); paint(detailMats, detailMetal); }
+  setColor(shellMats, '#f2f2ef');
+  setColor(detailMats, '#ff5100');
   updateMaterial();
 
   const panel = document.querySelector('.bimo3d__panel');
@@ -174,8 +174,10 @@ async function init() {
 
   panel.querySelectorAll('[data-color]').forEach(btn => btn.addEventListener('click', () => {
     select(btn);
-    metal = btn.dataset.metal === '1';
-    bodyMaterials.forEach(m => m.color.set(btn.dataset.color));
+    const isDetail = btn.closest('.bimo3d__group').dataset.group === 'dettagli';
+    const isMetal = btn.dataset.metal === '1';
+    setColor(isDetail ? detailMats : shellMats, btn.dataset.color);
+    if (isDetail) detailMetal = isMetal; else shellMetal = isMetal;
     updateMaterial();
   }));
   panel.querySelectorAll('[data-finish]').forEach(btn => btn.addEventListener('click', () => {
@@ -267,10 +269,10 @@ async function init() {
 }
 
 // SEGNAPOSTO: forma semplice di walkie-talkie finché non arriva il .glb
-function buildPlaceholder(THREE, RoundedBoxGeometry, bodyMaterials) {
+function buildPlaceholder(THREE, RoundedBoxGeometry, shellMats) {
   const g = new THREE.Group();
   const body = new THREE.MeshPhysicalMaterial({ name: 'scocca', color: '#ff5100' });
-  bodyMaterials.push(body);
+  shellMats.push(body);
   const dark = new THREE.MeshPhysicalMaterial({ color: '#0d0d0d', roughness: 0.08, clearcoat: 1 });
   const metalMat = new THREE.MeshStandardMaterial({ color: '#c9cbce', metalness: 1, roughness: 0.3 });
 

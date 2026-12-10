@@ -1,4 +1,6 @@
 // bimo3d.js – il visore 3D di BIMO (Three.js)
+// Script normale (non "module"): Three.js arriva con import() dall'importmap,
+// così il visore funziona anche aprendo index.html con doppio clic.
 // Il modello fluttua e gira piano; si trascina per girarlo, si cambia colore, finitura,
 // vista e visualizzazione. Parte solo quando la sezione si avvicina allo schermo
 // e si ferma quando esce, così il resto del sito resta leggero.
@@ -11,6 +13,19 @@
 // Se il file manca, il visore mostra un segnaposto semplice costruito qui sotto.
 
 const MODEL_URL = 'models/bimo.glb';
+
+// aperto con doppio clic dal Mac (file://) il browser blocca la lettura del .glb:
+// allora carico la sua copia dentro models/bimo-data.js
+function localModel() {
+  return new Promise((resolve, reject) => {
+    if (window.BIMO_GLB) return resolve(window.BIMO_GLB);
+    const s = document.createElement('script');
+    s.src = 'models/bimo-data.js';
+    s.onload = () => resolve(window.BIMO_GLB);
+    s.onerror = reject;
+    document.head.appendChild(s);
+  });
+}
 const SHELL_PARTS = ['Corpo', 'Cover retro'];
 const DETAIL_PARTS = ['Ghiera', 'Rotella', 'Puntale'];
 
@@ -76,7 +91,8 @@ async function init() {
   try {
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
-    const gltf = await loader.loadAsync(MODEL_URL);
+    const url = location.protocol === 'file:' ? await localModel() : MODEL_URL;
+    const gltf = await loader.loadAsync(url);
     model = gltf.scene;
     model.traverse(o => {
       if (!o.isMesh) return;

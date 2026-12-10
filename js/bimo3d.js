@@ -272,10 +272,11 @@ async function init() {
   const RENDER = { '#18c3ba': '#009a92' };
   const setColor = (key, hex) => MATS[key].forEach(m => m.color.set(RENDER[hex] || hex));
 
-  // i due modelli pronti; poi ogni parte si può cambiare a piacere
+  // i tre modelli pronti; poi ogni parte si può cambiare a piacere
   const PRESETS = {
     x: { corpo: '#f2f1ec', cover: '#55575a', antenna: '#55575a', accessori: '#ff5100' },   // BIMO X
-    y: { corpo: '#1c1c1c', cover: '#f2f1ec', antenna: '#1c1c1c', accessori: '#18c3ba' }    // BIMO Y
+    y: { corpo: '#1c1c1c', cover: '#f2f1ec', antenna: '#1c1c1c', accessori: '#18c3ba' },   // BIMO Y
+    p: { corpo: '#55575a', cover: '#1c1c1c', antenna: '#1c1c1c', accessori: '#ee98ad' }    // BIMO P
   };
 
   const panel = document.querySelector('.bimo3d__panel');
@@ -286,7 +287,7 @@ async function init() {
   };
   const groupOf = key => panel.querySelector(`[data-group="${key}"]`);
 
-  // il campo "Modello" dice BIMO X / BIMO Y se i colori coincidono, altrimenti "Personalizzato"
+  // il campo "Modello" dice BIMO X / Y / P se i colori coincidono, altrimenti "Personalizzato"
   function updateModel() {
     const now = {};
     Object.keys(MATS).forEach(k => { now[k] = groupOf(k).querySelector('.is-selected').dataset.color; });

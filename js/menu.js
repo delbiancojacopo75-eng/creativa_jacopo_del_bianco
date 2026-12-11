@@ -187,10 +187,11 @@ if ('IntersectionObserver' in window) {
 }
 
 // ---------- Form contatti: il messaggio arriva direttamente nella mia email ----------
-// Il sito è statico (GitHub Pages), quindi l'invio passa da FormSubmit, un servizio gratuito
-// che riceve il form e lo inoltra a delbiancojacopo75@gmail.com. Chi scrive resta sul sito:
-// niente app di posta che si apre, niente pagine nuove.
-const FORM_ENDPOINT = 'https://formsubmit.co/ajax/delbiancojacopo75@gmail.com';
+// Il sito è statico (GitHub Pages), quindi l'invio passa da splitforms, un servizio che riceve
+// il form e lo inoltra alla mia email. Chi scrive resta sul sito: niente app di posta, niente pagine nuove.
+const FORM_ENDPOINT = 'https://splitforms.com/api/submit';
+const FORM_KEY = 'fb75f24ca65b4e6cbb1d523dc05a0bcd';   // chiave pubblica del form (si può tenere nel sito)
+const formLoadedAt = Date.now();                        // splitforms lo usa contro i bot
 const form = document.getElementById('contact-form');
 if (form) {
   const send = form.querySelector('.contact__send');
@@ -207,11 +208,11 @@ if (form) {
       if (bad) ok = false;
     });
     if (!ok) return;
-    if (form.elements._honey && form.elements._honey.value) return;   // compilato da un bot
+    if (form.elements.botcheck && form.elements.botcheck.checked) return;   // compilato da un bot
 
     const d = new FormData(form);
     const nome = `${d.get('nome')} ${d.get('cognome')}`.trim();
-    // aperto come file dal computer (file://) FormSubmit non risponde: serve il sito online
+    // aperto come file dal computer (file://) l'invio non parte: serve il sito online
     if (location.protocol === 'file:') {
       say('Da qui non può partire: il form funziona solo sul sito online.', 'error');
       return;
@@ -225,17 +226,17 @@ if (form) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
-          Nome: nome,
-          Email: d.get('email'),
-          Messaggio: d.get('messaggio'),
-          _subject: `Nuovo messaggio dal portfolio — ${nome}`,
-          _replyto: d.get('email'),      // rispondendo alla mail, rispondi direttamente a chi ha scritto
-          _template: 'table',
-          _captcha: 'false'
+          access_key: FORM_KEY,
+          subject: `Nuovo messaggio dal portfolio — ${nome}`,
+          name: nome,
+          email: d.get('email'),
+          message: d.get('messaggio'),
+          botcheck: '',
+          form_loaded_at: formLoadedAt
         })
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || String(data.success) !== 'true') throw new Error(data.message || 'invio non riuscito');
+      if (!res.ok || data.success !== true) throw new Error(data.message || 'invio non riuscito');
       send.classList.remove('is-sending');
       send.removeAttribute('aria-label');
       form.reset();
@@ -248,9 +249,7 @@ if (form) {
       send.removeAttribute('aria-label');
       send.textContent = sendLabel;
       send.disabled = false;
-      // il primo invio in assoluto chiede di attivare il form dalla mail di FormSubmit
-      if (/activat/i.test(err.message)) say('Form quasi pronto: va attivato dal link arrivato via email a Jacopo. Riprova tra poco.', 'error');
-      else say('Il messaggio non è partito. Riprova tra poco o scrivimi via email.', 'error');
+      say('Il messaggio non è partito. Riprova tra poco o scrivimi via email.', 'error');
     }
   });
 

@@ -211,8 +211,14 @@ if (form) {
 
     const d = new FormData(form);
     const nome = `${d.get('nome')} ${d.get('cognome')}`.trim();
+    // aperto come file dal computer (file://) FormSubmit non risponde: serve il sito online
+    if (location.protocol === 'file:') {
+      say('Da qui non può partire: il form funziona solo sul sito online.', 'error');
+      return;
+    }
     send.disabled = true;
-    send.textContent = 'Invio…';
+    send.classList.add('is-sending');   // al posto della scritta gira una rotellina
+    send.setAttribute('aria-label', 'Invio in corso');
     say('');
     try {
       const res = await fetch(FORM_ENDPOINT, {
@@ -230,15 +236,21 @@ if (form) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || String(data.success) !== 'true') throw new Error(data.message || 'invio non riuscito');
+      send.classList.remove('is-sending');
+      send.removeAttribute('aria-label');
       form.reset();
       msg.style.height = '';
       send.textContent = 'Inviato ✓';
       say('Grazie! Messaggio arrivato, ti rispondo al più presto.', 'ok');
       setTimeout(() => { send.textContent = sendLabel; send.disabled = false; }, 4000);
     } catch (err) {
+      send.classList.remove('is-sending');
+      send.removeAttribute('aria-label');
       send.textContent = sendLabel;
       send.disabled = false;
-      say('Il messaggio non è partito. Riprova tra poco o scrivimi via email.', 'error');
+      // il primo invio in assoluto chiede di attivare il form dalla mail di FormSubmit
+      if (/activat/i.test(err.message)) say('Form quasi pronto: va attivato dal link arrivato via email a Jacopo. Riprova tra poco.', 'error');
+      else say('Il messaggio non è partito. Riprova tra poco o scrivimi via email.', 'error');
     }
   });
 

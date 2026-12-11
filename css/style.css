@@ -402,6 +402,15 @@ body:has(.header:not(.is-hidden)) .bimo3d__viewer { top: calc(113px + 24px); }
 .contact__status { max-width: 380px; font-size: var(--fs-small); line-height: var(--lh-small); color: var(--white); }
 .contact__status:empty { display: none; }
 .contact__status[data-kind="error"] { color: var(--orange); }
+/* invio in corso: la scritta sparisce e al suo posto gira una rotellina bianca */
+.contact__send { position: relative; }
+.contact__send.is-sending { color: transparent !important; }
+.contact__send.is-sending::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px;
+  border: 2.5px solid rgba(255, 255, 255, .35); border-top-color: var(--white); border-radius: 50%;
+  animation: sendSpin .7s linear infinite;
+}
+@keyframes sendSpin { to { transform: rotate(360deg); } }
 .contact__send:disabled, .contact__send:disabled:hover { opacity: 1; cursor: default; color: var(--white); background: var(--orange); }
 .contact__send:hover, .contact__send:focus-visible { background: transparent; color: var(--orange); outline: none; }
 

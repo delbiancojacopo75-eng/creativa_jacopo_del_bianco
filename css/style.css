@@ -396,6 +396,13 @@ body:has(.header:not(.is-hidden)) .bimo3d__viewer { top: calc(113px + 24px); }
 .field--consent a { text-decoration: underline; text-underline-offset: 2px; }
 .field--consent.is-error input { border-color: var(--orange); box-shadow: none; }
 .field--consent.is-error .consent__text::after { content: " — obbligatorio"; color: var(--orange); }
+.contact__honey { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.contact__actions { display: flex; align-items: center; gap: 24px; margin-top: -22px; }   /* Invia e, accanto, l'esito dell'invio */
+.contact__actions .contact__send { margin-top: 0; flex: none; }
+.contact__status { max-width: 380px; font-size: var(--fs-small); line-height: var(--lh-small); color: var(--white); }
+.contact__status:empty { display: none; }
+.contact__status[data-kind="error"] { color: var(--orange); }
+.contact__send:disabled, .contact__send:disabled:hover { opacity: 1; cursor: default; color: var(--white); background: var(--orange); }
 .contact__send:hover, .contact__send:focus-visible { background: transparent; color: var(--orange); outline: none; }
 
 /* ============ FOOTER ============ */
@@ -618,6 +625,8 @@ body.has-lightbox { overflow: hidden; }
   .contact__form { position: relative; top: auto; left: auto; right: auto; margin: 60px 16px 0; gap: 36px; }
   .field-row { grid-template-columns: 1fr; gap: 36px; }
   .contact__send { margin-top: 0; }
+  .contact__actions { margin-top: 0; flex-direction: column; align-items: flex-start; gap: 16px; }
+  .contact__status { max-width: none; }
   .field--consent { margin-top: -12px; }
   .contact__form-intro { font-size: 24px; line-height: 30px; margin-bottom: -8px; }
   .work__list a:hover, .work__list a:focus-visible { transform: translateX(12px); }

@@ -186,10 +186,19 @@ if ('IntersectionObserver' in window) {
     { rootMargin: '-45% 0px -54% 0px' }).observe(intro);
 }
 
-// ---------- Form contatti: apre la mail già compilata ----------
+// ---------- Form contatti: il messaggio arriva direttamente nella mia email ----------
+// Il sito è statico (GitHub Pages), quindi l'invio passa da FormSubmit, un servizio gratuito
+// che riceve il form e lo inoltra a delbiancojacopo75@gmail.com. Chi scrive resta sul sito:
+// niente app di posta che si apre, niente pagine nuove.
+const FORM_ENDPOINT = 'https://formsubmit.co/ajax/delbiancojacopo75@gmail.com';
 const form = document.getElementById('contact-form');
 if (form) {
-  form.addEventListener('submit', e => {
+  const send = form.querySelector('.contact__send');
+  const status = form.querySelector('.contact__status');
+  const sendLabel = send.textContent;
+  const say = (text, kind) => { status.textContent = text; status.dataset.kind = kind || ''; };
+
+  form.addEventListener('submit', async e => {
     e.preventDefault();
     let ok = true;
     form.querySelectorAll('[required]').forEach(input => {
@@ -198,12 +207,39 @@ if (form) {
       if (bad) ok = false;
     });
     if (!ok) return;
+    if (form.elements._honey && form.elements._honey.value) return;   // compilato da un bot
 
     const d = new FormData(form);
     const nome = `${d.get('nome')} ${d.get('cognome')}`.trim();
-    const subject = `Nuovo progetto — ${nome}`;
-    const body = `${d.get('messaggio')}\n\n${nome}\n${d.get('email')}`;
-    window.location.href = `mailto:delbiancojacopo75@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    send.disabled = true;
+    send.textContent = 'Invio…';
+    say('');
+    try {
+      const res = await fetch(FORM_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          Nome: nome,
+          Email: d.get('email'),
+          Messaggio: d.get('messaggio'),
+          _subject: `Nuovo messaggio dal portfolio — ${nome}`,
+          _replyto: d.get('email'),      // rispondendo alla mail, rispondi direttamente a chi ha scritto
+          _template: 'table',
+          _captcha: 'false'
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || String(data.success) !== 'true') throw new Error(data.message || 'invio non riuscito');
+      form.reset();
+      msg.style.height = '';
+      send.textContent = 'Inviato ✓';
+      say('Grazie! Messaggio arrivato, ti rispondo al più presto.', 'ok');
+      setTimeout(() => { send.textContent = sendLabel; send.disabled = false; }, 4000);
+    } catch (err) {
+      send.textContent = sendLabel;
+      send.disabled = false;
+      say('Il messaggio non è partito. Riprova tra poco o scrivimi via email.', 'error');
+    }
   });
 
   // il messaggio si allunga mentre scrivi, fino al limite fissato nel CSS
@@ -218,7 +254,7 @@ if (form) {
 
   // l'errore sparisce appena si ricomincia a scrivere
   form.querySelectorAll('input, textarea').forEach(input => {
-    input.addEventListener('input', () => input.closest('.field').classList.remove('is-error'));
+    input.addEventListener('input', () => { const f = input.closest('.field'); if (f) f.classList.remove('is-error'); });
   });
 }
 

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Jacopo Del Bianco — Portfolio</title>
-  <link rel="stylesheet" href="css/style.css?v=49">
+  <link rel="stylesheet" href="css/style.css?v=50">
 </head>
 <body>
 
@@ -326,7 +326,12 @@
         <label class="field"><span class="field__label">Email</span><input type="email" name="email" autocomplete="email" required></label>
         <label class="field field--msg"><span class="field__label">Messaggio</span><textarea name="messaggio" rows="5" required></textarea></label>
         <label class="field field--consent"><input type="checkbox" name="privacy" required><span class="consent__text">Ho letto la <a href="#privacy-lightbox" class="js-privacy-lightbox" role="button" aria-haspopup="dialog">Privacy policy</a></span></label>
-        <button class="contact__send" type="submit">Invia</button>
+        <!-- trappola per bot: nascosta alle persone -->
+        <input class="contact__honey" type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <div class="contact__actions">
+          <button class="contact__send" type="submit">Invia</button>
+          <p class="contact__status" role="status" aria-live="polite"></p>
+        </div>
       </form>
     </section>
 
@@ -357,7 +362,7 @@
     <div class="lightbox__box">
       <button class="lightbox__close" type="button" aria-label="Chiudi la privacy policy"><span></span><span></span></button>
       <h2 class="lightbox__title" id="privacy-lightbox-title">Privacy policy</h2>
-      <p class="legal__date">Ultimo aggiornamento: 3 dicembre 2026</p>
+      <p class="legal__date">Ultimo aggiornamento: 11 dicembre 2026</p>
 
       <p>Questa pagina spiega come vengono trattati i dati personali di chi visita jacopodelbianco.com, ai sensi del Regolamento (UE) 2016/679 (GDPR) e del D.lgs. 196/2003 come modificato dal D.lgs. 101/2018.</p>
 
@@ -367,7 +372,7 @@
 
       <h2>2. Quali dati vengono trattati</h2>
       <p><strong>Dati di navigazione.</strong> Il server che ospita il sito registra in automatico alcuni dati tecnici (indirizzo IP, tipo di browser e dispositivo, data e ora della visita, pagine richieste). Servono solo al funzionamento e alla sicurezza del sito e non vengono usati per identificare chi visita.</p>
-      <p><strong>Dati che invii tu.</strong> Il form "Progettiamo insieme" non salva nulla sul sito: quando premi "Invia" si apre il tuo programma di posta con un messaggio già compilato. Se decidi di spedirlo, ricevo per email nome, cognome, indirizzo email e il testo del messaggio. Lo stesso vale se mi scrivi direttamente o mi chiami ai contatti indicati.</p>
+      <p><strong>Dati che invii tu.</strong> Il form "Progettiamo insieme" non salva nulla sul sito: quando premi "Invia", nome, cognome, indirizzo email e testo del messaggio vengono inoltrati alla mia casella email tramite il servizio FormSubmit, e li uso solo per risponderti. Lo stesso vale se mi scrivi direttamente o mi chiami ai contatti indicati.</p>
 
       <h2>3. Perché li tratto e su quale base</h2>
       <ul>
@@ -382,6 +387,7 @@
       <h2>5. Chi può accedere ai dati</h2>
       <ul>
         <li>Il fornitore del servizio di hosting del sito, per i dati di navigazione.</li>
+        <li>FormSubmit (formsubmit.co), il servizio che riceve i dati del form e me li inoltra per email.</li>
         <li>Google (Gmail), come fornitore del servizio email con cui ricevo i messaggi. Google può trasferire dati fuori dall'Unione Europea, con le garanzie previste dal GDPR (EU-US Data Privacy Framework e clausole contrattuali standard).</li>
       </ul>
 
@@ -406,7 +412,7 @@
         "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
     } }
   </script>
-  <script src="js/bimo3d.js?v=49" defer></script>
-  <script src="js/menu.js?v=49"></script>
+  <script src="js/bimo3d.js?v=50" defer></script>
+  <script src="js/menu.js?v=50"></script>
 </body>
 </html>

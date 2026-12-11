@@ -251,80 +251,95 @@ if (lightbox && lbLink) {
 
 
 // GALLERIE SU TELEFONO (Yooou, Come back to earth, Tornanza)
-// Sotto i 900px le immagini stanno una alla volta: si scorre col dito o con le frecce,
-// e ogni 3 secondi passa da sola alla successiva (dall'ultima ricomincia).
-// Se tocchi, l'automatico si ferma un attimo e poi riparte.
+// Sotto i 900px le immagini stanno una alla volta. Sotto l'immagine c'è una barra:
+// freccia indietro · pallini · freccia avanti. Ogni 2 secondi passa da sola alla successiva
+// (dall'ultima ricomincia) e il pallino attivo si riempie come una barretta per far capire
+// che sta per arrivare la prossima. Se tocchi, l'automatico si ferma un attimo e poi riparte.
+const SLIDE_TIME = 2000;
 document.querySelectorAll('.pair--slider').forEach(track => {
   const mq = window.matchMedia('(max-width: 900px)');
   const imgs = [...track.querySelectorAll('img')];
   if (imgs.length < 2) return;
 
-  // contenitore con frecce e pallini
   const wrap = document.createElement('div');
   wrap.className = 'slider';
+  wrap.style.setProperty('--slide-time', SLIDE_TIME + 'ms');
   track.parentNode.insertBefore(wrap, track);
   wrap.appendChild(track);
+  const bar = document.createElement('div');
+  bar.className = 'slider__bar';
+  wrap.appendChild(bar);
   const arrow = (dir, label) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = `slider__arrow slider__arrow--${dir}`;
     b.setAttribute('aria-label', label);
     b.innerHTML = '<span></span><span></span>';
-    wrap.appendChild(b);
     return b;
   };
   const prev = arrow('prev', 'Immagine precedente');
   const next = arrow('next', 'Immagine successiva');
   const dots = document.createElement('div');
   dots.className = 'slider__dots';
-  dots.setAttribute('aria-hidden', 'true');
-  dots.innerHTML = imgs.map(() => '<i></i>').join('');
-  wrap.appendChild(dots);
+  dots.innerHTML = imgs.map((_, i) => `<button type="button" aria-label="Immagine ${i + 1} di ${imgs.length}"></button>`).join('');
+  bar.append(prev, dots, next);
 
   let index = 0, timer = null, pausedUntil = 0, onScreen = false;
+  const panel = track.closest('.project__media')?.querySelector('.project__panel');
+  const canPlay = () => mq.matches && onScreen && !reduceMotion && !document.hidden
+    && performance.now() >= pausedUntil && !(panel && panel.classList.contains('is-open'));
+
+  const paint = () => {
+    prev.classList.toggle('is-hidden', index === 0);
+    next.classList.toggle('is-hidden', index === imgs.length - 1);
+    [...dots.children].forEach((d, i) => {
+      d.classList.toggle('is-on', i === index);
+      d.setAttribute('aria-current', i === index ? 'true' : 'false');
+    });
+    // la barretta riparte da zero a ogni immagine
+    wrap.classList.remove('is-playing');
+    if (canPlay()) { void wrap.offsetWidth; wrap.classList.add('is-playing'); }
+  };
   const go = (i, smooth = true) => {
     index = (i + imgs.length) % imgs.length;
     track.scrollTo({ left: index * track.clientWidth, behavior: smooth && !reduceMotion ? 'smooth' : 'auto' });
     paint();
+    restart();
   };
-  const paint = () => {
-    prev.classList.toggle('is-hidden', index === 0);                 // la freccia indietro compare dopo la prima
-    next.classList.toggle('is-hidden', index === imgs.length - 1);
-    [...dots.children].forEach((d, i) => d.classList.toggle('is-on', i === index));
-  };
-  // quando scorri col dito, aggiorno frecce e pallini
+  // il conto alla rovescia riparte a ogni cambio, così la barretta e il cambio vanno a tempo
+  function restart() {
+    clearTimeout(timer);
+    if (!mq.matches || !onScreen) return;
+    const pause = pausedUntil - performance.now();
+    if (pause > 0) {   // dopo un tocco aspetto, poi la barretta riparte e dopo 2 s cambia
+      timer = setTimeout(() => { paint(); restart(); }, pause);
+      return;
+    }
+    timer = setTimeout(() => { if (canPlay()) go(index + 1); else { paint(); restart(); } }, SLIDE_TIME);
+  }
+
   let raf = 0;
-  track.addEventListener('scroll', () => {
+  track.addEventListener('scroll', () => {   // scorrendo col dito aggiorno frecce e pallini
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(() => {
       const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
-      if (i !== index) { index = i; paint(); }
+      if (i !== index) { index = i; paint(); restart(); }
     });
   }, { passive: true });
 
-  const hold = () => { pausedUntil = performance.now() + 6000; };   // dopo un tocco aspetta 6 s
+  const hold = () => { pausedUntil = performance.now() + 5000; wrap.classList.remove('is-playing'); restart(); };
   prev.addEventListener('click', () => { hold(); go(index - 1); });
   next.addEventListener('click', () => { hold(); go(index + 1); });
-  track.addEventListener('pointerdown', hold, { passive: true });
+  [...dots.children].forEach((d, i) => d.addEventListener('click', () => { hold(); go(i); }));
   track.addEventListener('touchstart', hold, { passive: true });
+  track.addEventListener('pointerdown', hold, { passive: true });
 
-  // automatico ogni 3 s, solo su telefono, solo se la galleria si vede e la descrizione è chiusa
-  const panel = track.closest('.project__media')?.querySelector('.project__panel');
-  const tick = () => {
-    if (!mq.matches || !onScreen || reduceMotion || document.hidden) return;
-    if (performance.now() < pausedUntil) return;
-    if (panel && panel.classList.contains('is-open')) return;
-    go(index + 1);
-  };
-  const start = () => { if (!timer) timer = setInterval(tick, 3000); };
-  const stop = () => { clearInterval(timer); timer = null; };
   new IntersectionObserver(([e]) => {
     onScreen = e.isIntersecting;
-    if (onScreen) { pausedUntil = performance.now() + 1500; start(); } else stop();
+    if (onScreen) { paint(); restart(); } else { clearTimeout(timer); wrap.classList.remove('is-playing'); }
   }, { threshold: 0.6 }).observe(wrap);
 
-  // tornando al desktop la griglia torna normale
-  mq.addEventListener('change', () => { track.scrollLeft = 0; index = 0; paint(); });
+  mq.addEventListener('change', () => { track.scrollLeft = 0; index = 0; paint(); restart(); });
   window.addEventListener('resize', () => { if (mq.matches) track.scrollLeft = index * track.clientWidth; });
   paint();
 });

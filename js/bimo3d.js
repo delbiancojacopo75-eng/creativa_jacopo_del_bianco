@@ -210,7 +210,8 @@ async function init() {
   //  - BIMO insegue il mouse morbido; il lancio è breve, poi si ferma dove l'hai lasciato
   //  - dopo un paio di secondi fermo riprende a girare piano da solo
   const canvas = renderer.domElement;
-  canvas.style.touchAction = 'none';
+  // su telefono il dito in verticale fa scorrere la pagina, in orizzontale gira B-MO
+  canvas.style.touchAction = 'pan-y';
   const YAW_PX = 0.0055;                      // radianti per pixel in orizzontale (≈ 1150 px per un giro)
   const PITCH_PX = 0.0035;                    // in verticale ancora più dolce
   const PITCH_MAX = PITCH_LIM;

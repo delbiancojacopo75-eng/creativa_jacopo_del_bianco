@@ -196,7 +196,10 @@ main, .footer { width: 100%; }
 
 .giratubo-bottom { object-position: 50% 64.6%; }
 .ape-flip { transform: scaleX(-1); object-position: 50% 16.7%; }
-/* ============ BIMO: visore 3D ============ */
+/* il nome B-MO non va mai a capo sul trattino */
+.nobr { white-space: nowrap; }
+
+/* ============ B-MO: visore 3D ============ */
 .bimo3d {
   display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 48px;
   padding: 100px var(--side) 120px;
@@ -206,7 +209,7 @@ main, .footer { width: 100%; }
   position: sticky; top: 24px; align-self: start;   /* resta a schermo mentre usi il pannello */
   height: clamp(480px, calc(100svh - 161px), 1000px);   /* sempre uguale, anche quando l'header entra o esce */
   background: var(--white); overflow: hidden;
-  cursor: grab; touch-action: none;
+  cursor: grab; touch-action: pan-y;
   transition: top .4s cubic-bezier(.2,.7,.2,1);
 }
 .bimo3d__viewer:active { cursor: grabbing; }
@@ -478,9 +481,13 @@ body.has-lightbox { overflow: hidden; }
 .bimo-sheet__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .bimo-sheet__title { font-weight: 800; font-size: 22px; line-height: 28px; }
 .bimo-sheet__close { position: relative; float: none; margin: 0 -8px 0 0; top: auto; flex: none; }
+/* niente riquadro blu attorno alla × quando il pop-up si apre */
+.bimo-sheet__close, .bimo-sheet__close:focus, .bimo-sheet__close:focus-visible { outline: none; box-shadow: none; -webkit-tap-highlight-color: transparent; }
+.bimo-sheet button { -webkit-tap-highlight-color: transparent; }
+.bimo-sheet:focus, .bimo-sheet__box:focus { outline: none; }
 .bimo-sheet__viewer {
   position: sticky; top: -20px; z-index: 1; height: 40dvh; min-height: 240px; margin: 8px calc(-1 * var(--side)) 0;
-  background: var(--white); touch-action: none; cursor: grab;
+  background: var(--white); touch-action: pan-y; cursor: grab;
 }
 .bimo-sheet__viewer canvas { display: block; width: 100%; height: 100%; }
 .bimo-sheet__body .bimo3d__group { padding: 16px 0; }

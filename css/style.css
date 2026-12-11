@@ -193,6 +193,8 @@ main, .footer { width: 100%; }
 .pair .h-869 { aspect-ratio: 710 / 869; }
 .pair .h-943 { aspect-ratio: 708 / 943; }
 .pair--posters { row-gap: 26px; }
+/* gallerie: frecce e pallini servono solo su telefono */
+.slider__arrow, .slider__dots { display: none; }
 
 .giratubo-bottom { object-position: 50% 64.6%; }
 .ape-flip { transform: scaleX(-1); object-position: 50% 16.7%; }
@@ -553,6 +555,40 @@ body.has-lightbox { overflow: hidden; }
   .project__title, .project--orange .project__title { font-size: 36px; line-height: 42px; white-space: normal; margin-bottom: 30px; padding-left: 16px !important; }
   .project__title span, .project--orange .project__title span { display: block; font-size: var(--fs-sub); line-height: var(--lh-sub); margin: 8px 0 0; }
   .pair { grid-template-columns: 1fr; }
+
+  /* TELEFONO: Yooou, Come back to earth e Tornanza diventano una galleria a scorrimento orizzontale:
+     una immagine alla volta, frecce per andare avanti e indietro, cambio da sola ogni 3 secondi */
+  .slider { position: relative; margin-bottom: 19px; }
+  .slider__arrow { display: block; }
+  .slider__dots { display: flex; }
+  .pair--slider {
+    display: flex; gap: 0; margin: 0; overflow-x: auto; overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .pair--slider::-webkit-scrollbar { display: none; }
+  .pair--slider img { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+  .slider__arrow {
+    position: absolute; top: 50%; z-index: 2; width: 48px; height: 48px; margin-top: -24px; padding: 0;
+    border: 0; border-radius: 50%; background: var(--orange); cursor: pointer;
+    box-shadow: 0 4px 14px -4px rgba(0, 0, 0, .45);
+    transition: opacity .3s ease, transform .3s ease; -webkit-tap-highlight-color: transparent;
+  }
+  .slider__arrow--prev { left: 12px; }
+  .slider__arrow--next { right: 12px; }
+  .slider__arrow span {   /* freccia disegnata: due trattini bianchi come la + del sito */
+    position: absolute; left: 50%; top: 50%; width: 14px; height: 3px; background: var(--white); border-radius: 2px;
+  }
+  .slider__arrow--next span:first-child { transform: translate(-60%, -50%) translateY(-4px) rotate(45deg); }
+  .slider__arrow--next span:last-child  { transform: translate(-60%, -50%) translateY(4px) rotate(-45deg); }
+  .slider__arrow--prev span:first-child { transform: translate(-40%, -50%) translateY(-4px) rotate(-45deg); }
+  .slider__arrow--prev span:last-child  { transform: translate(-40%, -50%) translateY(4px) rotate(45deg); }
+  .slider__arrow:active { transform: scale(.92); }
+  .slider__arrow.is-hidden { opacity: 0; pointer-events: none; }
+  .slider__arrow:focus { outline: none; }
+  .slider__arrow:focus-visible { outline: 2px solid var(--white); outline-offset: 3px; }
+  .slider__dots { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; gap: 8px; pointer-events: none; }
+  .slider__dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--white); opacity: .5; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); transition: opacity .3s, transform .3s; }
+  .slider__dots i.is-on { opacity: 1; transform: scale(1.25); }
   .project__head .project__title { margin-bottom: 30px; }
   .project__toggle { width: 44px; height: 44px; margin: 0 12px 0 0; }
   .project__toggle span { width: 34px; height: 4px; margin: -2px 0 0 -17px; }

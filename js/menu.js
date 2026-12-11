@@ -248,3 +248,83 @@ if (lightbox && lbLink) {
   // clic sullo sfondo scuro: chiude
   lightbox.addEventListener('click', e => { if (e.target === lightbox) close(); });
 }
+
+
+// GALLERIE SU TELEFONO (Yooou, Come back to earth, Tornanza)
+// Sotto i 900px le immagini stanno una alla volta: si scorre col dito o con le frecce,
+// e ogni 3 secondi passa da sola alla successiva (dall'ultima ricomincia).
+// Se tocchi, l'automatico si ferma un attimo e poi riparte.
+document.querySelectorAll('.pair--slider').forEach(track => {
+  const mq = window.matchMedia('(max-width: 900px)');
+  const imgs = [...track.querySelectorAll('img')];
+  if (imgs.length < 2) return;
+
+  // contenitore con frecce e pallini
+  const wrap = document.createElement('div');
+  wrap.className = 'slider';
+  track.parentNode.insertBefore(wrap, track);
+  wrap.appendChild(track);
+  const arrow = (dir, label) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `slider__arrow slider__arrow--${dir}`;
+    b.setAttribute('aria-label', label);
+    b.innerHTML = '<span></span><span></span>';
+    wrap.appendChild(b);
+    return b;
+  };
+  const prev = arrow('prev', 'Immagine precedente');
+  const next = arrow('next', 'Immagine successiva');
+  const dots = document.createElement('div');
+  dots.className = 'slider__dots';
+  dots.setAttribute('aria-hidden', 'true');
+  dots.innerHTML = imgs.map(() => '<i></i>').join('');
+  wrap.appendChild(dots);
+
+  let index = 0, timer = null, pausedUntil = 0, onScreen = false;
+  const go = (i, smooth = true) => {
+    index = (i + imgs.length) % imgs.length;
+    track.scrollTo({ left: index * track.clientWidth, behavior: smooth && !reduceMotion ? 'smooth' : 'auto' });
+    paint();
+  };
+  const paint = () => {
+    prev.classList.toggle('is-hidden', index === 0);                 // la freccia indietro compare dopo la prima
+    next.classList.toggle('is-hidden', index === imgs.length - 1);
+    [...dots.children].forEach((d, i) => d.classList.toggle('is-on', i === index));
+  };
+  // quando scorri col dito, aggiorno frecce e pallini
+  let raf = 0;
+  track.addEventListener('scroll', () => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+      if (i !== index) { index = i; paint(); }
+    });
+  }, { passive: true });
+
+  const hold = () => { pausedUntil = performance.now() + 6000; };   // dopo un tocco aspetta 6 s
+  prev.addEventListener('click', () => { hold(); go(index - 1); });
+  next.addEventListener('click', () => { hold(); go(index + 1); });
+  track.addEventListener('pointerdown', hold, { passive: true });
+  track.addEventListener('touchstart', hold, { passive: true });
+
+  // automatico ogni 3 s, solo su telefono, solo se la galleria si vede e la descrizione è chiusa
+  const panel = track.closest('.project__media')?.querySelector('.project__panel');
+  const tick = () => {
+    if (!mq.matches || !onScreen || reduceMotion || document.hidden) return;
+    if (performance.now() < pausedUntil) return;
+    if (panel && panel.classList.contains('is-open')) return;
+    go(index + 1);
+  };
+  const start = () => { if (!timer) timer = setInterval(tick, 3000); };
+  const stop = () => { clearInterval(timer); timer = null; };
+  new IntersectionObserver(([e]) => {
+    onScreen = e.isIntersecting;
+    if (onScreen) { pausedUntil = performance.now() + 1500; start(); } else stop();
+  }, { threshold: 0.6 }).observe(wrap);
+
+  // tornando al desktop la griglia torna normale
+  mq.addEventListener('change', () => { track.scrollLeft = 0; index = 0; paint(); });
+  window.addEventListener('resize', () => { if (mq.matches) track.scrollLeft = index * track.clientWidth; });
+  paint();
+});

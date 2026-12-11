@@ -285,7 +285,7 @@ async function init() {
     group.querySelectorAll('button').forEach(b => b.classList.toggle('is-selected', b === btn));
     group.querySelector('.bimo3d__value').textContent = btn.dataset.name;
   };
-  const groupOf = key => panel.querySelector(`[data-group="${key}"]`);
+  const groupOf = key => document.querySelector(`.bimo3d__group[data-group="${key}"]`);   // i colori possono stare nel pop-up
 
   // il campo "Modello" dice Classic / London / Singapore se i colori coincidono, altrimenti "Personalizzato"
   function updateModel() {
@@ -369,23 +369,59 @@ async function init() {
     renderer.render(scene, camera);
   }
 
-  // il disegno si ferma quando BIMO è fuori dallo schermo
+  // il disegno si ferma quando BIMO è fuori dallo schermo (non mentre è aperta la personalizzazione)
+  let sheetOpen = false;
   new IntersectionObserver(([e]) => {
     const was = visible;
-    visible = e.isIntersecting;
+    visible = e.isIntersecting || sheetOpen;
     if (visible && !was) { clock.getDelta(); frame(); }
   }).observe(viewer);
 
+  // "host" è il riquadro dove sta il 3D: di solito il visore grande, nel pop-up quello piccolo
+  let host = viewer;
   const resize = () => {
-    camera.aspect = viewer.clientWidth / viewer.clientHeight;
+    if (!host.clientWidth || !host.clientHeight) return;
+    camera.aspect = host.clientWidth / host.clientHeight;
     camera.updateProjectionMatrix();
-    renderer.setSize(viewer.clientWidth, viewer.clientHeight);
+    renderer.setSize(host.clientWidth, host.clientHeight);
     // la distanza si adatta al nuovo riquadro, così BIMO resta grande e intero
     zoomFly = null;
     camera.position.z = distFor(explodeTarget === 1);
   };
   // il visore cambia misura solo con la finestra: BIMO si ridimensiona in proporzione
-  new ResizeObserver(resize).observe(viewer);
+  const ro = new ResizeObserver(resize);
+  ro.observe(viewer);
+
+  // TELEFONO: "Personalizza il tuo BIMO" apre un pop-up con un BIMO più piccolo e tutti i colori.
+  // È lo stesso BIMO: il 3D si sposta nel pop-up e, chiuso, torna grande nella pagina con i colori scelti.
+  const sheet = document.getElementById('bimo-sheet');
+  const openBtn = document.querySelector('.bimo3d__open');
+  const custom = document.getElementById('bimo-custom');
+  if (sheet && openBtn && custom) {
+    const sheetViewer = sheet.querySelector('.bimo-sheet__viewer');
+    const sheetBody = sheet.querySelector('.bimo-sheet__body');
+    const customHome = custom.parentNode, customNext = custom.nextSibling;
+    ro.observe(sheetViewer);
+    const moveTo = (el) => { host = el; el.appendChild(canvas); resize(); };
+    openBtn.addEventListener('click', () => {
+      sheetOpen = true;
+      if (!visible) { visible = true; clock.getDelta(); frame(); }
+      sheetBody.appendChild(custom);
+      if (typeof sheet.showModal === 'function') sheet.showModal(); else sheet.setAttribute('open', '');
+      document.body.classList.add('has-lightbox');
+      moveTo(sheetViewer);
+    });
+    const close = () => { if (sheet.open) { sheet.close ? sheet.close() : sheet.removeAttribute('open'); } };
+    sheet.querySelectorAll('[data-sheet-close]').forEach(b => b.addEventListener('click', close));
+    sheet.addEventListener('click', e => { if (e.target === sheet) close(); });   // tocco fuori dal riquadro
+    sheet.addEventListener('close', () => {
+      sheetOpen = false;
+      customHome.insertBefore(custom, customNext);
+      document.body.classList.remove('has-lightbox');
+      moveTo(viewer);
+      openBtn.focus({ preventScroll: true });
+    });
+  }
 
   viewer.classList.add('is-ready');
   frame();

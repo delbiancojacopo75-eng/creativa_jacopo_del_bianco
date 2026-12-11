@@ -329,7 +329,7 @@ body:has(.header:not(.is-hidden)) .bimo3d__viewer { top: calc(113px + 24px); }
 .passion { background: var(--black); color: var(--orange); padding: 48px 0 120px; }
 .passion__label { padding-left: var(--side); margin-bottom: 48px; }
 .passion__img { width: 100%; height: auto; aspect-ratio: 1440 / 600; object-fit: cover; }
-.passion__img--1 { object-position: 50% 20%; }
+.passion__img--1 { object-position: 50% 47%; }   /* si vedono croce, persone e collina */
 .passion__img--2 { object-position: 50% 60%; }
 .passion__text { font-size: var(--fs-body); line-height: var(--lh-body); }
 .passion__text--1 { max-width: calc(58ch + var(--side)); padding-left: var(--side); margin: 40px 0 120px; }

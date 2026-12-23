@@ -403,12 +403,53 @@ if (!reduceMotion && 'IntersectionObserver' in window) {
   };
   // About: la foto si accende piano, poi i paragrafi si "riempiono" da sinistra uno dopo l'altro
   enterAnim('.about', sec => {
-    sec.querySelectorAll('.about__text p').forEach((p, i) => p.style.setProperty('--i', i));
+    // spezzo ogni paragrafo nelle sue righe reali (come vanno a capo sullo schermo), così entrano una alla volta
+    const paras = [...sec.querySelectorAll('.about__text p')];
+    const originals = paras.map(p => p.innerHTML);
+    const split = () => {
+      let n = 0;
+      paras.forEach((p, k) => {
+        p.innerHTML = originals[k];
+        const words = [];
+        [...p.childNodes].forEach(node => {
+          if (node.nodeType === 3) {
+            node.textContent.split(/\s+/).filter(Boolean).forEach(w => {
+              const s = document.createElement('span'); s.textContent = w + ' '; words.push(s);
+            });
+          } else if (node.nodeName === 'BR' && getComputedStyle(node).display !== 'none') {
+            words.push('BR');
+          }
+        });
+        p.textContent = '';
+        words.forEach(w => p.appendChild(w === 'BR' ? document.createElement('br') : w));
+        const lines = []; let top = null, cur = null;
+        [...p.childNodes].forEach(el => {
+          if (el.nodeName === 'BR') { top = null; return; }
+          if (top === null || Math.abs(el.offsetTop - top) > 4) { cur = []; lines.push(cur); top = el.offsetTop; }
+          cur.push(el.textContent);
+        });
+        p.textContent = '';
+        lines.forEach(l => {
+          const s = document.createElement('span');
+          s.className = 'about__line'; s.style.setProperty('--l', n++);
+          s.textContent = l.join('').trim();
+          p.appendChild(s);
+        });
+      });
+    };
+    split();
+    document.fonts && document.fonts.ready.then(split);
+    let w = innerWidth, t;
+    addEventListener('resize', () => { if (innerWidth === w) return; w = innerWidth; clearTimeout(t); t = setTimeout(split, 150); });
   }, 0.25);
   // Contatti: dissolvenza della foto, titolo e payoff che salgono, contatti da sinistra, form che compare
   enterAnim('.contact', sec => {
     sec.querySelectorAll('.contact__links li').forEach((li, i) => li.style.setProperty('--i', i));
     [...sec.querySelectorAll('.contact__form > *')].filter(el => !el.matches('.contact__honey'))
       .forEach((el, i) => el.style.setProperty('--i', i));
+  }, 0.3);
+  // Footer: scritte da sinistra con dissolvenza, poi il volto
+  enterAnim('.footer', sec => {
+    [...sec.querySelectorAll('.footer__site, .footer__legal li, .footer__nav a')].forEach((el, i) => el.style.setProperty('--i', i));
   }, 0.3);
 }

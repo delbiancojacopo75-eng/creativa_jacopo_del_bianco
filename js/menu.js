@@ -453,3 +453,16 @@ if (!reduceMotion && 'IntersectionObserver' in window) {
     [...sec.querySelectorAll('.footer__site, .footer__legal li, .footer__nav a')].forEach((el, i) => el.style.setProperty('--i', i));
   }, 0.3);
 }
+
+// ---------- Volto del footer: al clic (o Invio) si ferma e fa l'occhiolino ----------
+const volto = document.querySelector('.footer__logo');
+if (volto) {
+  let t;
+  const wink = () => {
+    clearTimeout(t);
+    volto.classList.add('is-winking');
+    t = setTimeout(() => volto.classList.remove('is-winking'), 900);
+  };
+  volto.addEventListener('click', wink);
+  volto.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); wink(); } });
+}

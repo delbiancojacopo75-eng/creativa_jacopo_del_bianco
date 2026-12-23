@@ -390,3 +390,25 @@ document.querySelectorAll('.pair--slider').forEach(track => {
   window.addEventListener('resize', () => { if (mq.matches) track.scrollLeft = index * track.clientWidth; });
   paint();
 });
+
+// ---------- About e Contatti: entrate con dissolvenza e testi da sinistra (si ripetono ogni volta) ----------
+if (!reduceMotion && 'IntersectionObserver' in window) {
+  const enterAnim = (sel, setup, threshold) => {
+    const sec = document.querySelector(sel);
+    if (!sec) return;
+    setup(sec);
+    sec.classList.add('is-pending');
+    watch(sec, () => { void sec.offsetWidth; setTimeout(() => sec.classList.remove('is-pending'), 60); },
+               () => sec.classList.add('is-pending'), threshold);
+  };
+  // About: la foto si accende piano, poi i paragrafi si "riempiono" da sinistra uno dopo l'altro
+  enterAnim('.about', sec => {
+    sec.querySelectorAll('.about__text p').forEach((p, i) => p.style.setProperty('--i', i));
+  }, 0.25);
+  // Contatti: dissolvenza della foto, titolo e payoff che salgono, contatti da sinistra, form che compare
+  enterAnim('.contact', sec => {
+    sec.querySelectorAll('.contact__links li').forEach((li, i) => li.style.setProperty('--i', i));
+    [...sec.querySelectorAll('.contact__form > *')].filter(el => !el.matches('.contact__honey'))
+      .forEach((el, i) => el.style.setProperty('--i', i));
+  }, 0.3);
+}

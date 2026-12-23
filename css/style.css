@@ -701,9 +701,15 @@ body.has-lightbox { overflow: hidden; }
 .footer.is-pending .footer__legal li,
 .footer.is-pending .footer__nav a { opacity: 0; transform: translateX(-40px); transition: none; }
 .footer.is-pending .footer__logo { opacity: 0; transform: translateY(24px); transition: none; }
-/* la testa scuote piano a destra e sinistra, sempre (perno sul mento) */
-.footer__logo .face { transform-box: view-box; transform-origin: 46% 96%; animation: face-shake 1.8s ease-in-out infinite alternate; }
-@keyframes face-shake { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+/* la testa va a zigzag destra e sinistra, sempre */
+.footer__logo .face { transform-box: view-box; transform-origin: 46% 96%; animation: face-shake 1.6s linear infinite; }
+/* zigzag: a scatti netti, sinistra-giù → centro-su → destra-giù → centro-su */
+@keyframes face-shake {
+  0%, 100% { transform: translate(-7px, 2px) rotate(-6deg); }
+  25%      { transform: translate(0, -5px) rotate(0deg); }
+  50%      { transform: translate(7px, 2px) rotate(6deg); }
+  75%      { transform: translate(0, -5px) rotate(0deg); }
+}
 /* al clic si ferma e fa l'occhiolino, poi riprende */
 .footer__logo { pointer-events: auto; cursor: pointer; outline: none; }
 .footer__logo:focus-visible { outline: 2px solid var(--white); outline-offset: 6px; border-radius: 8px; }

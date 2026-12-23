@@ -701,14 +701,15 @@ body.has-lightbox { overflow: hidden; }
 .footer.is-pending .footer__legal li,
 .footer.is-pending .footer__nav a { opacity: 0; transform: translateX(-40px); transition: none; }
 .footer.is-pending .footer__logo { opacity: 0; transform: translateY(24px); transition: none; }
-/* la testa va a zigzag destra e sinistra, sempre */
-.footer__logo .face { transform-box: view-box; transform-origin: 46% 96%; animation: face-shake 1.6s linear infinite; }
-/* zigzag: a scatti netti, sinistra-giù → centro-su → destra-giù → centro-su */
+/* la testa fa un breve zigzag, poi resta ferma qualche secondo, poi riparte */
+.footer__logo .face { transform-box: view-box; transform-origin: 46% 96%; animation: face-shake 5s linear infinite 1s; }
 @keyframes face-shake {
-  0%, 100% { transform: translate(-7px, 2px) rotate(-6deg); }
-  25%      { transform: translate(0, -5px) rotate(0deg); }
-  50%      { transform: translate(7px, 2px) rotate(6deg); }
-  75%      { transform: translate(0, -5px) rotate(0deg); }
+  0%, 30%, 100% { transform: translate(0, 0) rotate(0deg); }
+  5%  { transform: translate(-5px, 1.5px) rotate(-4deg); }
+  10% { transform: translate(0, -3px) rotate(0deg); }
+  15% { transform: translate(5px, 1.5px) rotate(4deg); }
+  20% { transform: translate(0, -3px) rotate(0deg); }
+  25% { transform: translate(-3px, 1px) rotate(-2deg); }
 }
 /* al clic si ferma e fa l'occhiolino, poi riprende */
 .footer__logo { pointer-events: auto; cursor: pointer; outline: none; }

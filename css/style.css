@@ -702,19 +702,19 @@ body.has-lightbox { overflow: hidden; }
 .footer.is-pending .footer__nav a { opacity: 0; transform: translateX(-40px); transition: none; }
 .footer.is-pending .footer__logo { opacity: 0; transform: translateY(24px); transition: none; }
 /* la testa ogni tanto scuote, ferma il resto del tempo (perno sul collo) */
-.footer__logo .face { transform-box: view-box; transform-origin: 50% 80%; animation: face-shake 8s ease-in-out infinite 2s; }
+.footer__logo .face { transform-box: view-box; transform-origin: 50% 80%; animation: face-shake 6s ease-in-out infinite 1.5s; }
 @keyframes face-shake {
-  0%, 62%, 100% { transform: rotate(0); }
-  66% { transform: rotate(-5deg); }
-  71% { transform: rotate(4.5deg); }
-  76% { transform: rotate(-3.5deg); }
-  81% { transform: rotate(2deg); }
-  86% { transform: rotate(0); }
+  0%, 55%, 100% { transform: rotate(0); }
+  60% { transform: rotate(-7deg); }
+  66% { transform: rotate(6deg); }
+  72% { transform: rotate(-4.5deg); }
+  78% { transform: rotate(2.5deg); }
+  84% { transform: rotate(0); }
 }
 /* occhiolino con l'occhio destro, ogni ~5 s */
-.footer__logo .eye-r { transform-box: fill-box; transform-origin: 50% 60%; animation: wink 5.3s ease-in-out infinite 1.2s; }
+.footer__logo .eye-r { transform-box: fill-box; transform-origin: 50% 60%; animation: wink 4s ease-in-out infinite .8s; }
 @keyframes wink {
-  0%, 88%, 100% { transform: scaleY(1); }
-  91%, 94% { transform: scaleY(.08); }
-  97% { transform: scaleY(1); }
+  0%, 84%, 100% { transform: scaleY(1); }
+  88%, 94% { transform: scaleY(.06); }
+  98% { transform: scaleY(1); }
 }

@@ -461,7 +461,7 @@ if (volto) {
   const wink = () => {
     clearTimeout(t);
     volto.classList.add('is-winking');
-    t = setTimeout(() => volto.classList.remove('is-winking'), 900);
+    t = setTimeout(() => volto.classList.remove('is-winking'), 320);
   };
   volto.addEventListener('click', wink);
   volto.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); wink(); } });

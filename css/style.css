@@ -714,7 +714,7 @@ body.has-lightbox { overflow: hidden; }
 .footer__logo { pointer-events: auto; cursor: pointer; outline: none; }
 .footer__logo:focus-visible { outline: 2px solid var(--white); outline-offset: 6px; border-radius: 8px; }
 .footer__logo.is-winking .face { animation-play-state: paused; }
-.footer__logo .eye-l { transform-box: fill-box; transform-origin: 50% 60%; transition: transform .14s ease; }
-.footer__logo.is-winking .eye-l { transform: scaleY(.06); transition-delay: .12s; }
+.footer__logo .eye-l { transform-box: fill-box; transform-origin: 50% 60%; transition: transform .07s ease-out; }
+.footer__logo.is-winking .eye-l { transform: scaleY(.06); }
   98% { transform: scaleY(1); }
 }

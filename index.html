@@ -5,17 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Jacopo Del Bianco — Portfolio di Product e Visual Design</title>
   <meta name="description" content="Portfolio di Jacopo Del Bianco, studente di Design all'Università di San Marino: product design, comunicazione visiva e materiali naturali e di recupero.">
-  <link rel="icon" href="img/favicon.svg?v=2" type="image/svg+xml">
-  <link rel="icon" href="img/favicon-32.png?v=2" sizes="32x32" type="image/png">
-  <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=2">
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <meta name="theme-color" content="#ff5100">
-  <link rel="stylesheet" href="css/style.css?v=8">
+  <!-- 1. griglia Bootstrap · 2. variabili e base · 3. sezioni del sito -->
+  <link rel="stylesheet" href="css/bootstrap-grid.css?v=10">
+  <link rel="stylesheet" href="css/main_css/main.css?v=10">
+  <link rel="stylesheet" href="css/main_css/style.css?v=10">
 </head>
 <body>
 
   <!-- HEADER -->
   <header class="header">
-    <a href="#top" class="header__logo"><img src="img/logo.svg" alt="Jacopo Del Bianco" width="129" height="53"></a>
+    <a href="#top" class="header__logo"><img src="assets/logo/logo.svg" alt="Jacopo Del Bianco" width="129" height="53"></a>
     <button class="header__burger" type="button" aria-label="Apri il menu" aria-expanded="false" aria-controls="menu">
       <span></span><span></span><span></span>
     </button>
@@ -31,13 +34,13 @@
 
     <!-- INTRO -->
     <section class="intro">
-      <img class="intro__bg" src="img/intro.jpg" alt="Lampada accesa che illumina un volto disegnato sul muro">
+      <img class="intro__bg" src="img/intro.webp" alt="Lampada accesa che illumina un volto disegnato sul muro">
       <h1 class="intro__title" aria-label="Design today must be able to make the invisible visible."><span class="intro__line" aria-hidden="true" style="--i:0">Design today</span><span class="intro__line" aria-hidden="true" style="--i:1">must be able</span><span class="intro__line" aria-hidden="true" style="--i:2">to make the</span><span class="intro__line" aria-hidden="true" style="--i:3">invisible</span><span class="intro__line" aria-hidden="true" style="--i:4">visible.</span></h1>
     </section>
 
     <!-- ABOUT -->
     <section class="about" id="about">
-      <img class="about__bg" src="img/about-bg.jpg" alt="Laboratorio di falegnameria con banchi da lavoro in legno">
+      <img class="about__bg" src="img/about-bg.webp" alt="Laboratorio di falegnameria con banchi da lavoro in legno">
       <h2 class="label label--orange">About</h2>
       <div class="about__text">
         <p>Mi chiamo Jacopo Del Bianco, ho 22 anni e frequento il secondo anno di Design all'UniRSM. Mi occupo di product design, comunicazione visiva e sperimentazione sui materiali, soprattutto naturali e di recupero.</p>
@@ -73,10 +76,10 @@
         <button class="project__toggle" type="button" aria-expanded="false" aria-controls="desc-heaven" aria-label="Mostra descrizione"><span></span><span></span></button>
       </div>
       <div class="project__media">
-      <img class="img-full h-600" src="img/heaven-hero.jpg" alt="Heaven — logo">
-      <div class="pair">
-        <img class="h-722" src="img/heaven-1.jpg" alt="Heaven — t-shirt">
-        <img class="h-722" src="img/heaven-2.jpg" alt="Heaven — felpa">
+      <img class="img-full h-600" src="img/heaven-hero.webp" alt="Heaven — logo">
+      <div class="pair row gx-4 gy-4">
+        <div class="col-12 col-lg-6"><img class="h-722" src="img/heaven-1.webp" alt="Heaven — t-shirt"></div>
+        <div class="col-12 col-lg-6"><img class="h-722" src="img/heaven-2.webp" alt="Heaven — felpa"></div>
       </div>
       <div class="project__panel" id="desc-heaven" aria-hidden="true">
         <div class="project__text">
@@ -95,11 +98,11 @@
         <button class="project__toggle" type="button" aria-expanded="false" aria-controls="desc-yooou" aria-label="Mostra descrizione"><span></span><span></span></button>
       </div>
       <div class="project__media">
-      <div class="pair pair--slider pair--posters">
-        <img class="h-869" src="img/yooou-1.jpg" alt="Yooou — manifesto 1">
-        <img class="h-869" src="img/yooou-3.jpg" alt="Yooou — manifesto 2">
-        <img class="h-869" src="img/yooou-2.jpg" alt="Yooou — manifesto 3">
-        <img class="h-869" src="img/yooou-4.jpg" alt="Yooou — manifesto 4">
+      <div class="pair pair--slider pair--posters row gx-4 gy-4">
+        <div class="col-12 col-lg-6"><img class="h-869" src="img/yooou-1.webp" alt="Yooou — manifesto 1"></div>
+        <div class="col-12 col-lg-6"><img class="h-869" src="img/yooou-3.webp" alt="Yooou — manifesto 2"></div>
+        <div class="col-12 col-lg-6"><img class="h-869" src="img/yooou-2.webp" alt="Yooou — manifesto 3"></div>
+        <div class="col-12 col-lg-6"><img class="h-869" src="img/yooou-4.webp" alt="Yooou — manifesto 4"></div>
       </div>
       <div class="project__panel" id="desc-yooou" aria-hidden="true">
         <div class="project__text">
@@ -117,12 +120,12 @@
         <button class="project__toggle" type="button" aria-expanded="false" aria-controls="desc-giratubo" aria-label="Mostra descrizione"><span></span><span></span></button>
       </div>
       <div class="project__media">
-      <img class="img-full h-722" src="img/giratubo-hero.jpg" alt="Giratubo — lampada">
-      <div class="pair">
-        <img class="h-722" src="img/giratubo-1.jpg" alt="Giratubo — dettaglio">
-        <img class="h-722" src="img/giratubo-2.jpg?v=2" alt="Giratubo — prototipo">
+      <img class="img-full h-722" src="img/giratubo-hero.webp" alt="Giratubo — lampada">
+      <div class="pair row gx-4 gy-4">
+        <div class="col-12 col-lg-6"><img class="h-722" src="img/giratubo-1.webp" alt="Giratubo — dettaglio"></div>
+        <div class="col-12 col-lg-6"><img class="h-722" src="img/giratubo-2.webp" alt="Giratubo — prototipo"></div>
       </div>
-      <img class="img-full h-842 giratubo-bottom" src="img/giratubo-bottom.jpg" alt="Giratubo — ambientazione">
+      <img class="img-full h-842 giratubo-bottom" src="img/giratubo-bottom.webp" alt="Giratubo — ambientazione">
       <div class="project__panel" id="desc-giratubo" aria-hidden="true">
         <div class="project__text">
         <p>Giratubo è una lampada che unisce il rigore delle forme industriali all'universo giocoso e colorato<br> dei bambini.</p>
@@ -140,11 +143,11 @@
         <button class="project__toggle" type="button" aria-expanded="false" aria-controls="desc-come-back" aria-label="Mostra descrizione"><span></span><span></span></button>
       </div>
       <div class="project__media">
-      <div class="pair pair--slider pair--posters">
-        <img class="h-869" src="img/comeback-2.jpg" alt="Come back to earth — locandina 1">
-        <img class="h-869" src="img/comeback-1.jpg" alt="Come back to earth — locandina 2">
-        <img class="h-869" src="img/comeback-4.jpg" alt="Come back to earth — locandina 3">
-        <img class="h-869" src="img/comeback-3.jpg" alt="Come back to earth — locandina 4">
+      <div class="pair pair--slider pair--posters row gx-4 gy-4">
+        <div class="col-12 col-lg-6"><img class="h-869" src="img/comeback-2.webp" alt="Come back to earth — locandina 1"></div>
+        <div class="col-12 col-lg-6"><img class="h-869" src="img/comeback-1.webp" alt="Come back to earth — locandina 2"></div>
+        <div class="col-12 col-lg-6"><img class="h-869" src="img/comeback-4.webp" alt="Come back to earth — locandina 3"></div>
+        <div class="col-12 col-lg-6"><img class="h-869" src="img/comeback-3.webp" alt="Come back to earth — locandina 4"></div>
       </div>
       <div class="project__panel" id="desc-come-back" aria-hidden="true">
         <div class="project__text">
@@ -163,12 +166,12 @@
         <button class="project__toggle" type="button" aria-expanded="false" aria-controls="desc-ape" aria-label="Mostra descrizione"><span></span><span></span></button>
       </div>
       <div class="project__media">
-      <img class="img-full h-722" src="img/ape-hero.jpg" alt="A.P.E. — sistema di prodotti">
-      <div class="pair">
-        <img class="h-722" src="img/ape-1.jpg" alt="A.P.E. — clip">
-        <img class="h-722 ape-flip" src="img/ape-2.jpg" alt="A.P.E. — nastro">
+      <img class="img-full h-722" src="img/ape-hero.webp" alt="A.P.E. — sistema di prodotti">
+      <div class="pair row gx-4 gy-4">
+        <div class="col-12 col-lg-6"><img class="h-722" src="img/ape-1.webp" alt="A.P.E. — clip"></div>
+        <div class="col-12 col-lg-6"><img class="h-722 ape-flip" src="img/ape-2.webp" alt="A.P.E. — nastro"></div>
       </div>
-      <img class="img-full h-842" src="img/ape-bottom.jpg" alt="A.P.E. — dettaglio">
+      <img class="img-full h-842" src="img/ape-bottom.webp" alt="A.P.E. — dettaglio">
       <div class="project__panel" id="desc-ape" aria-hidden="true">
         <div class="project__text">
         <p>Un sistema di prodotti in cera d’api per sostituire plastica e materiali tossici in orto e giardino.</p>
@@ -186,9 +189,9 @@
         <button class="project__toggle" type="button" aria-expanded="false" aria-controls="desc-tornanza" aria-label="Mostra descrizione"><span></span><span></span></button>
       </div>
       <div class="project__media">
-      <div class="pair pair--slider">
-        <img class="h-943" src="img/tornanza-1.jpg" alt="Tornanza — manifesto 1">
-        <img class="h-943" src="img/tornanza-2.jpg" alt="Tornanza — manifesto 2">
+      <div class="pair pair--slider row gx-4 gy-4">
+        <div class="col-12 col-lg-6"><img class="h-943" src="img/tornanza-1.webp" alt="Tornanza — manifesto 1"></div>
+        <div class="col-12 col-lg-6"><img class="h-943" src="img/tornanza-2.webp" alt="Tornanza — manifesto 2"></div>
       </div>
       <div class="project__panel" id="desc-tornanza" aria-hidden="true">
         <div class="project__text">
@@ -208,7 +211,7 @@
         <button class="project__toggle" type="button" aria-expanded="false" aria-controls="desc-bimo" aria-label="Mostra descrizione"><span></span><span></span></button>
       </div>
       <div class="project__media">
-      <img class="img-full h-842" src="img/bimo-hero.webp?v=9" alt="B-MO — custodia walkie-talkie per Apple Watch" loading="lazy">
+      <img class="img-full h-842" src="img/bimo-hero.webp" alt="B-MO — custodia walkie-talkie per Apple Watch" loading="lazy">
       <div class="project__panel" id="desc-bimo" aria-hidden="true">
         <div class="project__text">
         <p>B-MO nasce come sfida personale, quasi un gioco: prendere un oggetto digitale come l’Apple Watch e trovargli un altro modo di essere usato, travestendolo da qualcosa di più comune e analogico.</p>
@@ -218,11 +221,13 @@
       </div>
 
       <!-- VISORE 3D: il modello fluttua, si gira col mouse in ogni direzione, si cambiano colori e montaggio -->
-      <div class="bimo3d">
-        <div class="bimo3d__viewer" id="bimo-viewer">
-          <p class="bimo3d__loading">Caricamento del modello 3D…</p>
+      <div class="bimo3d row gx-5">
+        <div class="bimo3d__stage col-12 col-lg-8">
+          <div class="bimo3d__viewer" id="bimo-viewer">
+            <p class="bimo3d__loading">Caricamento del modello 3D…</p>
+          </div>
         </div>
-        <aside class="bimo3d__panel">
+        <aside class="bimo3d__panel col-12 col-lg-4">
           <h3 class="bimo3d__title">Configura il tuo B-&#8288;MO</h3>
 
           <div class="bimo3d__group" data-group="modello">
@@ -302,18 +307,19 @@
     <!-- PASSION -->
     <section class="passion" id="passion">
       <h2 class="label label--orange passion__label">Passion</h2>
-      <img class="passion__img passion__img--1" src="img/passion-1-web.jpg" alt="Trekking in montagna">
+      <img class="passion__img passion__img--1" src="img/passion-1.webp" alt="Trekking in montagna">
       <p class="passion__text passion__text--1">Quando non progetto, cerco spazi aperti.<br>
       Mi piace allontanarmi dalla città per correre in campagna o sul lungomare, oppure salire in montagna a fare trekking.</p>
-      <img class="passion__img passion__img--2" src="img/passion-2-hd.jpg" alt="In mountain bike tra i pascoli">
+      <img class="passion__img passion__img--2" src="img/passion-2.webp" alt="In mountain bike tra i pascoli">
       <p class="passion__text passion__text--2">Amo andare in mountain bike, è il mio modo preferito per esplorare.<br>
       Stare in mezzo alla natura e agli animali mi ricarica e spesso mi dà nuove idee.</p>
     </section>
 
     <!-- CONTATTI -->
     <section class="contact" id="contact">
-      <img class="contact__bg" src="img/contatti-bg.jpg" alt="Scrivania con matite colorate, quaderni e una tazza">
-      <div class="contact__content">
+      <img class="contact__bg" src="img/contact-bg.webp" alt="Scrivania con matite colorate, quaderni e una tazza">
+      <div class="contact__grid row g-0">
+      <div class="contact__content col-12 col-lg-6">
         <h2 class="contact__title">Progettiamo<br>insieme</h2>
         <p class="contact__intro">Per nuove collaborazioni e nuovi progetti da costruire, scrivimi su…</p>
         <ul class="contact__links">
@@ -322,11 +328,11 @@
           <li><a href="https://www.instagram.com/jacopo.delbianco/" target="_blank" rel="noopener">@jacopo.delbianco</a></li>
         </ul>
       </div>
-      <form class="contact__form" id="contact-form" novalidate>
+      <form class="contact__form col-12 col-lg-6" id="contact-form" novalidate>
         <p class="contact__form-intro">Compila e iniziamo a progettare.</p>
-        <div class="field-row">
-          <label class="field"><span class="field__label">Nome</span><input type="text" name="nome" autocomplete="given-name" required></label>
-          <label class="field"><span class="field__label">Cognome</span><input type="text" name="cognome" autocomplete="family-name"></label>
+        <div class="field-row row gx-4 gy-0">
+          <label class="field col-12 col-lg-6"><span class="field__label">Nome</span><input type="text" name="nome" autocomplete="given-name" required></label>
+          <label class="field col-12 col-lg-6"><span class="field__label">Cognome</span><input type="text" name="cognome" autocomplete="family-name"></label>
         </div>
         <label class="field"><span class="field__label">Email</span><input type="email" name="email" autocomplete="email" required></label>
         <label class="field field--msg"><span class="field__label">Messaggio</span><textarea name="messaggio" rows="5" required></textarea></label>
@@ -338,6 +344,7 @@
           <p class="contact__status" role="status" aria-live="polite"></p>
         </div>
       </form>
+      </div>
     </section>
 
   </main>
@@ -417,7 +424,7 @@
         "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
     } }
   </script>
-  <script src="js/bimo3d.js?v=8" defer></script>
-  <script src="js/menu.js?v=8"></script>
+  <script src="js/main_js/bimo3d.js?v=10" defer></script>
+  <script src="js/main_js/menu.js?v=10"></script>
 </body>
 </html>

@@ -5,17 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Privacy policy — Portfolio di Jacopo Del Bianco</title>
   <meta name="description" content="Informativa privacy del portfolio di Jacopo Del Bianco: quali dati raccoglie il form di contatto, come vengono usati, conservati e quali sono i tuoi diritti.">
-  <link rel="icon" href="img/favicon.svg?v=2" type="image/svg+xml">
-  <link rel="icon" href="img/favicon-32.png?v=2" sizes="32x32" type="image/png">
-  <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=2">
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <meta name="theme-color" content="#ff5100">
-  <link rel="stylesheet" href="css/style.css?v=8">
+  <!-- 1. griglia Bootstrap · 2. variabili e base · 3. sezioni del sito -->
+  <link rel="stylesheet" href="css/bootstrap-grid.css?v=10">
+  <link rel="stylesheet" href="css/main_css/main.css?v=10">
+  <link rel="stylesheet" href="css/main_css/style.css?v=10">
 </head>
 <body>
 
   <!-- HEADER -->
   <header class="header">
-    <a href="index.html" class="header__logo"><img src="img/logo.svg" alt="Jacopo Del Bianco" width="129" height="53"></a>
+    <a href="index.html" class="header__logo"><img src="assets/logo/logo.svg" alt="Jacopo Del Bianco" width="129" height="53"></a>
     <button class="header__burger" type="button" aria-label="Apri il menu" aria-expanded="false" aria-controls="menu">
       <span></span><span></span><span></span>
     </button>
@@ -28,7 +31,8 @@
   </header>
 
   <main class="legal">
-    <div class="legal__inner">
+    <div class="row">
+    <div class="legal__inner col-12 col-lg-9">
       <a class="legal__back" href="index.html#contact">← Torna al sito</a>
       <h1>Privacy policy</h1>
       <p class="legal__date">Ultimo aggiornamento: 11 dicembre 2026</p>
@@ -73,6 +77,7 @@
       <h2>9. Modifiche</h2>
       <p>Questa informativa può essere aggiornata. La data in alto indica l'ultima modifica.</p>
     </div>
+    </div>
   </main>
 
   <!-- FOOTER -->
@@ -91,9 +96,9 @@
       <a href="index.html#passion">Passion</a>
       <a href="index.html#contact">Contact</a>
     </nav>
-    <img class="footer__logo" src="img/footer-logo.svg" alt="Volto di Jacopo Del Bianco disegnato a linea" width="190" height="224">
+    <img class="footer__logo" src="assets/logo/footer-logo.svg" alt="Volto di Jacopo Del Bianco disegnato a linea" width="190" height="224">
   </footer>
 
-  <script src="js/menu.js?v=8"></script>
+  <script src="js/main_js/menu.js?v=10"></script>
 </body>
 </html>

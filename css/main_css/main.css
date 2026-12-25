@@ -1,0 +1,212 @@
+/* =====================================================================
+   JACOPO DEL BIANCO — PORTFOLIO
+   main.css · riferimenti di base del sito: font, colori, tipografia,
+   spaziature, ombre, animazioni.
+
+   Ordine di caricamento nell'HTML:
+     1. css/bootstrap-grid.css   → griglia (container, row, col-*) e reset essenziale
+     2. css/main_css/main.css    → questo file: variabili e stili di base
+     3. (dopo) i fogli delle sezioni, che usano le variabili definite qui
+
+   Breakpoint di Bootstrap 5.3 (uguali a quelli della griglia):
+     sm ≥ 576px · md ≥ 768px · lg ≥ 992px · xl ≥ 1200px · xxl ≥ 1400px
+   Il sito ha due impaginazioni: desktop da lg (≥ 992px) in su,
+   mobile sotto lg (≤ 991.98px).
+   ===================================================================== */
+
+
+/* ============ 1. FONT: JetBrains Mono (WOFF2, nel sito) ============ */
+
+@font-face { font-family: "JetBrains Mono"; src: url("../../assets/fonts/JetBrainsMono-300.woff2") format("woff2"); font-weight: 300; font-style: normal; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("../../assets/fonts/JetBrainsMono-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("../../assets/fonts/JetBrainsMono-500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("../../assets/fonts/JetBrainsMono-700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("../../assets/fonts/JetBrainsMono-800.woff2") format("woff2"); font-weight: 800; font-style: normal; font-display: swap; }
+
+
+/* ============ 2. VARIABILI ============ */
+
+:root {
+  /* --- colori --- */
+  --orange: #ff5100;                      /* arancione del sito: identità visiva */
+  --black: #000;
+  --white: #fff;
+  --grey: #6b6b6b;                        /* testi secondari su bianco (contrasto 5,3:1) */
+  --overlay: rgba(0, 0, 0, .79);          /* velo scuro sopra le foto di sfondo */
+  --orange-line: rgba(255, 81, 0, .35);   /* filetti arancioni sottili */
+  --orange-soft: rgba(255, 81, 0, .08);   /* fondo arancione leggerissimo (hover) */
+  --white-line: rgba(255, 255, 255, .45); /* filetti bianchi sottili (campi del form) */
+
+  /* --- font --- */
+  --font: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --fw-light: 300;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-bold: 700;
+  --fw-extrabold: 800;
+
+  /* --- scala tipografica (desktop) · dimensione / interlinea --- */
+  --fs-display: 80px;  --lh-display: 88px;   /* frase di apertura (H1) */
+  --fs-h2: 56px;       --lh-h2: 64px;        /* titoli dei progetti */
+  --fs-h3: 36px;       --lh-h3: 44px;        /* voci di My work, titoli secondari */
+  --fs-label: 32px;    --lh-label: 36px;     /* etichette di sezione: About, My work, Passion */
+  --fs-sub: 24px;      --lh-sub: 32px;       /* sottotitoli */
+  --fs-body: 20px;     --lh-body: 28px;      /* testo corrente (140%) */
+  --fs-small: 16px;    --lh-small: 22px;     /* menu, footer, note */
+  --fs-xsmall: 14px;   --lh-xsmall: 20px;    /* didascalie, meta (es. "Product - 2026") */
+  --measure: 60ch;                           /* larghezza massima delle righe di testo */
+  --tracking-label: .02em;
+
+  /* --- spaziature --- */
+  --side: 40px;          /* margine laterale della pagina */
+  --space-xs: 8px;
+  --space-s: 16px;
+  --space-m: 24px;
+  --space-l: 40px;
+  --space-xl: 80px;
+  --space-xxl: 120px;
+  --header-h: 113px;     /* altezza dell'header */
+
+  /* --- forme, ombre --- */
+  --radius-pill: 999px;
+  --radius-m: 20px;
+  --shadow-header: 0 1px 0 rgba(0, 0, 0, .28), 0 8px 18px -6px rgba(0, 0, 0, .35);
+  --shadow-soft: 0 4px 14px -4px rgba(0, 0, 0, .45);
+
+  /* --- movimento --- */
+  --ease-out: cubic-bezier(.2, .7, .2, 1);
+  --t-fast: .2s;
+  --t-base: .4s;
+  --t-slow: .7s;
+
+  /* --- livelli --- */
+  --z-header: 10;
+  --z-overlay: 50;
+}
+
+/* mobile: sotto il breakpoint lg di Bootstrap la scala si riduce */
+@media (max-width: 991.98px) {
+  :root {
+    --fs-display: 36px;  --lh-display: 44px;
+    --fs-h2: 36px;       --lh-h2: 44px;
+    --fs-h3: 26px;       --lh-h3: 32px;
+    --fs-label: 26px;    --lh-label: 30px;
+    --fs-sub: 16px;      --lh-sub: 22px;
+    --fs-body: 18px;     --lh-body: 26px;
+    --fs-small: 14px;    --lh-small: 18px;
+    --fs-xsmall: 14px;   --lh-xsmall: 20px;
+    --side: 16px;
+    --space-xl: 56px;
+    --space-xxl: 72px;
+    --header-h: 80px;
+  }
+}
+
+
+/* ============ 3. BASE (completa il reset di bootstrap-grid.css) ============ */
+
+html {
+  scroll-behavior: auto;   /* lo scorrimento morbido del menu lo gestisce il JavaScript */
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-regular);
+  color: var(--black);
+  background: var(--white);
+  overflow-x: hidden;
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+img, video { display: block; max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+ul, ol { list-style: none; padding-left: 0; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+::selection { background: var(--orange); color: var(--white); }
+
+/* focus visibile solo da tastiera */
+:focus { outline: none; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+
+/* ============ 4. TIPOGRAFIA (classi; gli stili dei titoli delle sezioni sono in style.css) ============ */
+
+.t-display { font-size: var(--fs-display); line-height: var(--lh-display); font-weight: var(--fw-extrabold); }
+.t-h2      { font-size: var(--fs-h2);      line-height: var(--lh-h2);      font-weight: var(--fw-extrabold); }
+.t-h3      { font-size: var(--fs-h3);      line-height: var(--lh-h3);      font-weight: var(--fw-bold); }
+.t-label  { font-size: var(--fs-label);  line-height: var(--lh-label);  font-weight: var(--fw-extrabold); letter-spacing: var(--tracking-label); }
+.t-sub    { font-size: var(--fs-sub);    line-height: var(--lh-sub);    font-weight: var(--fw-medium); }
+.t-body   { font-size: var(--fs-body);   line-height: var(--lh-body); }
+.t-small  { font-size: var(--fs-small);  line-height: var(--lh-small); }
+.t-xsmall { font-size: var(--fs-xsmall); line-height: var(--lh-xsmall); }
+.t-meta   { font-size: var(--fs-xsmall); line-height: var(--lh-xsmall); font-weight: var(--fw-light); }   /* "Product - 2026" accanto ai titoli */
+
+.fw-light     { font-weight: var(--fw-light); }
+.fw-regular   { font-weight: var(--fw-regular); }
+.fw-medium    { font-weight: var(--fw-medium); }
+.fw-bold      { font-weight: var(--fw-bold); }
+.fw-extrabold { font-weight: var(--fw-extrabold); }
+
+.measure { max-width: var(--measure); }   /* righe di testo leggibili (~60 caratteri) */
+.nowrap  { white-space: nowrap; }         /* es. "B-MO" che non va a capo sul trattino */
+
+
+/* ============ 5. COLORI (testo e sfondo) ============ */
+
+.text-orange { color: var(--orange); }
+.text-black  { color: var(--black); }
+.text-white  { color: var(--white); }
+.text-grey   { color: var(--grey); }
+
+.bg-orange { background-color: var(--orange); color: var(--white); }
+.bg-black  { background-color: var(--black);  color: var(--orange); }
+.bg-white  { background-color: var(--white);  color: var(--orange); }
+
+
+/* ============ 6. ELEMENTI RICORRENTI ============ */
+
+/* margini laterali della pagina (da usare con .container-fluid di Bootstrap) */
+.px-side { padding-left: var(--side); padding-right: var(--side); }
+
+/* pulsante a pillola (Invia, Personalizza, scelte del configuratore) */
+.btn-pill {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs);
+  padding: 12px 28px;
+  border: 2px solid var(--orange); border-radius: var(--radius-pill);
+  background: var(--orange); color: var(--white);
+  font-weight: var(--fw-bold); font-size: var(--fs-small); line-height: var(--lh-small);
+  transition: background var(--t-fast) ease, color var(--t-fast) ease, transform var(--t-fast) ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-pill:hover { background: transparent; color: var(--orange); }
+.btn-pill:active { transform: scale(.97); }
+.btn-pill--outline { background: transparent; color: var(--orange); }
+.btn-pill--outline:hover { background: var(--orange-soft); }
+
+/* velo scuro sopra una foto di sfondo */
+.has-overlay { position: relative; background-color: var(--black); }
+.has-overlay::before { content: ""; position: absolute; inset: 0; background: var(--overlay); z-index: 1; pointer-events: none; }
+.has-overlay > * { position: relative; z-index: 2; }
+
+/* testo nascosto a vista ma letto dagli screen reader */
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+
+/* ============ 7. MOVIMENTO RIDOTTO ============ */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
